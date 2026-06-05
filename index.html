@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V29.0 - 早鳥優惠版</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V31.0 - 組合拆解自動降級版</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -155,17 +155,16 @@
         .thumb-40-40 { width: 50px; height: 50px; margin-bottom: 6px; }
         .thumb-80-40 { width: 100px; height: 50px; margin-bottom: 6px; }
         
-        /* 🌟 組合款選單專用：自動等比例防裁切機制 */
         .combo-thumb-box {
             width: 100%;
             height: 70px;
-            background-size: contain !important; /* 強制等比例縮放 */
-            background-position: center center !important; /* 絕對居中 */
+            background-size: contain !important;
+            background-position: center center !important;
             background-repeat: no-repeat !important;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2px 4px; /* 提供安全緩衝留白，防止邊緣擠壓 */
+            padding: 2px 4px;
             overflow: hidden;
         }
 
@@ -292,10 +291,9 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V29.0 終極版：百搭去背線條圖全面實裝，完美視覺比例適配！</p>
+    <p>✨ V31.0：組合包解體降級機制實裝！自由拆解、自動還原單元件原價計費！</p>
 
     <div class="container">
-        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -321,7 +319,6 @@
             </div>
         </div>
 
-        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (雙擊櫃子可刪除)</div>
             <div class="grid-canvas" id="canvas"></div>
@@ -382,14 +379,13 @@
             { id: 7, key: 'doubleDrawers', name: '雙格按壓雙抽', w: 80, h: 40, shape: 'thumb-80-40', prices: { chestnut: 8290, oak: 9990 } }
         ];
 
-        // 🌟 核心串接：線條去背圖網址已全數就位
         const combosData = [
             { name: '2x2 小宅收納櫃', id: 'combo1', lineArtImg: 'https://i.postimg.cc/wTmL6H6F/1780656953608.png', prices: { chestnut: 14780, oak: 17980 }, recipe: { 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }] },
             { name: '1x4 直立收納櫃', id: 'combo2', lineArtImg: 'https://i.postimg.cc/wTmL6H60/1780656967221.png', prices: { chestnut: 14990, oak: 19960 }, recipe: { 'noDoor': 2, 'pressDoor': 2 }, layout: [{ key: 'noDoor', x: 0, y: 80 }, { key: 'noDoor', x: 0, y: 120 }, { key: 'pressDoor', x: 0, y: 160 }, { key: 'pressDoor', x: 0, y: 200 }] },
             { name: '3x2 客臥收納櫃', id: 'combo3', lineArtImg: 'https://i.postimg.cc/4N9VJZJ0/1780656986415.png', prices: { chestnut: 22990, oak: 27990 }, recipe: { 'slideDoor': 2, 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] },
             { name: '階梯款 童趣收納櫃', id: 'combo4', lineArtImg: 'https://i.postimg.cc/c4nwsZsk/1780657000286.png', prices: { chestnut: 21990, oak: 27940 }, recipe: { 'noDoor': 4, 'doubleSlideDoor': 1 }, layout: [{ key: 'noDoor', x: 0, y: 120 }, { key: 'noDoor', x: 0, y: 160 }, { key: 'noDoor', x: 40, y: 160 }, { key: 'noDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 40, y: 200 }] },
             { name: '2x3 臥室五斗櫃', id: 'combo5', lineArtImg: 'https://i.postimg.cc/PrwYtht3/1780657009329.png', prices: { chestnut: 23970, oak: 28990 }, recipe: { 'doubleSlideDoor': 1, 'doubleDrawers': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'doubleDrawers', x: 0, y: 160 }, { key: 'doubleDrawers', x: 0, y: 200 }] },
-            { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.postimg.cc/bNtkz8zB/1780657026650.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'noDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'pressDoor', x: 80, y: 200 }, { key: 'pressDoor', x: 120, y: 200 }, { key: 'doubleDrawers', x: 160, y: 200 }] },
+            { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.postimg.cc/bNtkz8zB/1780657026650.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'pressDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'doubleDrawers', x: 80, y: 200 }, { key: 'noDoor', x: 160, y: 200 }, { key: 'pressDoor', x: 200, y: 200 }] },
             { name: '4x2 客餐收納櫃', id: 'combo7', lineArtImg: 'https://i.postimg.cc/4xRtyMd1/1780657033975.png', prices: { chestnut: 29560, oak: 36990 }, recipe: { 'doubleSlideDoor': 4 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 80, y: 200 }] },
             { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.postimg.cc/1316XTtr/1780657045818.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
         ];
@@ -605,16 +601,29 @@
             canvas.appendChild(el);
         }
 
+        // 🌟 核心修正：方案 B 組合自動拆解降級機制
         function removeCabinet(id) {
             const index = placedCabinets.findIndex(c => c.id === id);
             if (index !== -1) {
                 const instanceId = placedCabinets[index].comboInstanceId;
+                
+                // 1. 先把點選的這一格櫃子從畫布與陣列中砍掉
                 placedCabinets.splice(index, 1);
                 const el = document.getElementById(id);
                 if (el) el.remove();
                 
-                if (instanceId && !placedCabinets.some(c => c.comboInstanceId === instanceId)) {
+                // 2. 如果這格屬於某個組合款
+                if (instanceId) {
+                    // 將該組合從 activeCombos 註銷，代表不再享受「組合特惠價」
                     activeCombos = activeCombos.filter(ac => ac.instanceId !== instanceId);
+                    
+                    // 遍歷所有剩下還在畫布上的櫃子，只要屬於該組合的，全部強行解除綁定 (comboInstanceId 設為 null)
+                    // 這樣它們就會自動降級為一般的「自由配單元件」
+                    placedCabinets.forEach(c => {
+                        if (c.comboInstanceId === instanceId) {
+                            c.comboInstanceId = null;
+                        }
+                    });
                 }
 
                 updateInvoice();
