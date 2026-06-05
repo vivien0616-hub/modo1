@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V11.0-雲端分享版</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V12.0-超早鳥促銷版</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -228,6 +228,16 @@
 
         .total-row { display: flex; justify-content: space-between; align-items: center; }
         .total-price { font-size: 22px; font-weight: bold; color: #f5efe9; }
+        
+        /* 溫馨提醒小字樣式 */
+        .shipping-notice {
+            font-size: 11px;
+            color: #ebdcd0;
+            text-align: right;
+            margin-top: -4px;
+            line-height: 1.4;
+            opacity: 0.85;
+        }
 
         @media (max-width: 600px) {
             .container { flex-direction: column; align-items: center; }
@@ -238,10 +248,12 @@
 </head>
 <body>
 
-    <h1>MODO 組合收納櫃線上模擬器 V11.0</h1>
+    <!-- 調整 1：更新標題加上(超早鳥價) -->
+    <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
     <p>✨ 雲端照片直載版：拼組完成後點擊「分享網址」，即可複製專屬設計連結傳給客服！</p>
 
     <div class="container">
+        <!-- 左側選單 -->
         <div class="sidebar">
             <div class="section-title">1. 選擇櫃體顏色</div>
             <div class="color-selector">
@@ -257,10 +269,12 @@
             <div class="component-grid" id="componentGrid"></div>
         </div>
 
+        <!-- 右側畫布 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (雙擊櫃子可刪除)</div>
             <div class="grid-canvas" id="canvas"></div>
 
+            <!-- 控制按鈕 -->
             <div class="control-row">
                 <button class="share-btn" onclick="generateShareUrl()" id="shareBtn">🔗 複製我的設計網址</button>
                 <div class="btn-group">
@@ -269,6 +283,7 @@
                 </div>
             </div>
 
+            <!-- 明細清單與總金額 -->
             <div class="price-panel">
                 <div class="summary-list" id="summaryList">
                     <div>尚未選購任何單元件</div>
@@ -277,12 +292,15 @@
                     <span style="font-size:12px; color:#d1c2b6;">總計金額：</span>
                     <span class="total-price" id="totalPrice">$ 0</span>
                 </div>
+                <!-- 調整 2：總金額下方新增溫馨提醒小字 -->
+                <div class="shipping-notice">
+                    ⚠️ 偏遠地區運費另計、樓層費另計
+                </div>
             </div>
         </div>
     </div>
 
     <script>
-        // 【核心雲端化】：完美的 14 張永久直連圖片資料庫
         const imageLibrary = {
             chestnut: {
                 noDoor: 'https://i.postimg.cc/mkfgdhdC/chi-li-zong-dan-ge-wu-men.jpg',
@@ -517,22 +535,16 @@
             });
         }
 
-        // 【分享大招】：將設計轉化為網址參數密碼
         function generateShareUrl() {
             if (placedCabinets.length === 0) {
                 alert("畫布上目前沒有櫃子，快去搭配一組吧！");
                 return;
             }
-            
-            // 格式： 顏色_種類_X_Y
             const codes = placedCabinets.map(c => `${c.colorKey}_${c.key}_${c.x}_${c.y}`);
             const codeString = encodeURIComponent(codes.join('|'));
-            
-            // 建立完整新網址 (相容於 CodePen 與獨立網頁)
             const baseUrl = window.location.href.split('?')[0];
             const shareUrl = `${baseUrl}?design=${codeString}`;
             
-            // 自動複製到剪貼簿
             navigator.clipboard.writeText(shareUrl).then(() => {
                 const btn = document.getElementById('shareBtn');
                 btn.innerText = "🎉 網址複製成功！";
@@ -542,12 +554,10 @@
                     btn.style.background = "#b58d6d";
                 }, 2000);
             }).catch(err => {
-                // 防火牆備用方案
                 prompt("請手動複製下方的專屬設計網址：", shareUrl);
             });
         }
 
-        // 【自動讀取還原】：檢查網址是否有分享密碼，有的話自動還原
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
@@ -559,8 +569,6 @@
                     const [colorKey, key, xStr, yStr] = cabStr.split('_');
                     const x = parseInt(xStr);
                     const y = parseInt(yStr);
-                    
-                    // 從基礎資料庫撈出對應商品的寬高與價格
                     const prod = productsData.find(p => p.key === key);
                     if (prod) {
                         const price = prod.prices[colorKey];
@@ -572,9 +580,7 @@
             }
         }
 
-        // 啟動
         renderMenu();
-        // 延遲一下確保 DOM 渲染完畢再還原網址
         setTimeout(checkUrlParams, 300);
     </script>
 </body>
