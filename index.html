@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V31.0 - 組合拆解自動降級版</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V34.0 - 階梯交錯修正版</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -266,7 +266,7 @@
             padding: 8px;
             border-radius: 6px;
             margin-bottom: 6px;
-            border-left: 3px solid #ffab91;
+            border-left: 3px solid #b58d6d;
         }
 
         .total-row { display: flex; justify-content: space-between; align-items: center; }
@@ -291,7 +291,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V31.0：組合包解體降級機制實裝！自由拆解、自動還原單元件原價計費！</p>
+    <p>✨ V34.0：階梯款童趣收納櫃——拉門與無門「交錯位置」完美復刻版！</p>
 
     <div class="container">
         <div class="sidebar">
@@ -379,11 +379,26 @@
             { id: 7, key: 'doubleDrawers', name: '雙格按壓雙抽', w: 80, h: 40, shape: 'thumb-80-40', prices: { chestnut: 8290, oak: 9990 } }
         ];
 
+        // 🌟 終極修正：將 combo4 的各欄位微調，使其完全符合右邊藍框的交錯設計！
         const combosData = [
             { name: '2x2 小宅收納櫃', id: 'combo1', lineArtImg: 'https://i.postimg.cc/wTmL6H6F/1780656953608.png', prices: { chestnut: 14780, oak: 17980 }, recipe: { 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }] },
-            { name: '1x4 直立收納櫃', id: 'combo2', lineArtImg: 'https://i.postimg.cc/wTmL6H60/1780656967221.png', prices: { chestnut: 14990, oak: 19960 }, recipe: { 'noDoor': 2, 'pressDoor': 2 }, layout: [{ key: 'noDoor', x: 0, y: 80 }, { key: 'noDoor', x: 0, y: 120 }, { key: 'pressDoor', x: 0, y: 160 }, { key: 'pressDoor', x: 0, y: 200 }] },
+            { name: '1x4 直立收納櫃', id: 'combo2', lineArtImg: 'https://i.postimg.cc/wTmL6H60/1780656967221.png', prices: { chestnut: 14990, oak: 19960 }, recipe: { 'noDoor': 2, 'pressDoor': 2 }, layout: [{ key: 'noDoor', x: 0, y: 80 }, { key: 'pressDoor', x: 0, y: 120 }, { key: 'noDoor', x: 0, y: 160 }, { key: 'pressDoor', x: 0, y: 200 }] },
             { name: '3x2 客臥收納櫃', id: 'combo3', lineArtImg: 'https://i.postimg.cc/4N9VJZJ0/1780656986415.png', prices: { chestnut: 22990, oak: 27990 }, recipe: { 'slideDoor': 2, 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] },
-            { name: '階梯款 童趣收納櫃', id: 'combo4', lineArtImg: 'https://i.postimg.cc/c4nwsZsk/1780657000286.png', prices: { chestnut: 21990, oak: 27940 }, recipe: { 'noDoor': 4, 'doubleSlideDoor': 1 }, layout: [{ key: 'noDoor', x: 0, y: 120 }, { key: 'noDoor', x: 0, y: 160 }, { key: 'noDoor', x: 40, y: 160 }, { key: 'noDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 40, y: 200 }] },
+            { 
+                name: '階梯款 童趣收納櫃', 
+                id: 'combo4', 
+                lineArtImg: 'https://i.postimg.cc/c4nwsZsk/1780657000286.png', 
+                prices: { chestnut: 21990, oak: 27940 }, 
+                recipe: { 'noDoor': 4, 'slideDoor': 2 }, 
+                layout: [
+                    { key: 'noDoor', x: 0, y: 200 },       // 第一欄 (x=0)  ：高 1 格的單格無門
+                    { key: 'noDoor', x: 40, y: 160 },     // 第二欄 (x=40) ：高 2 格的上方無門
+                    { key: 'slideDoor', x: 40, y: 200 },  // 第二欄 (x=40) ：高 2 格的下方拉門 (交錯點 1)
+                    { key: 'noDoor', x: 80, y: 120 },     // 第三欄 (x=80) ：高 3 格的最上方無門
+                    { key: 'slideDoor', x: 80, y: 160 },  // 第三欄 (x=80) ：高 3 格的中間拉門 (交錯點 2)
+                    { key: 'noDoor', x: 80, y: 200 }      // 第三欄 (x=80) ：高 3 格的最下方無門
+                ] 
+            },
             { name: '2x3 臥室五斗櫃', id: 'combo5', lineArtImg: 'https://i.postimg.cc/PrwYtht3/1780657009329.png', prices: { chestnut: 23970, oak: 28990 }, recipe: { 'doubleSlideDoor': 1, 'doubleDrawers': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'doubleDrawers', x: 0, y: 160 }, { key: 'doubleDrawers', x: 0, y: 200 }] },
             { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.postimg.cc/bNtkz8zB/1780657026650.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'pressDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'doubleDrawers', x: 80, y: 200 }, { key: 'noDoor', x: 160, y: 200 }, { key: 'pressDoor', x: 200, y: 200 }] },
             { name: '4x2 客餐收納櫃', id: 'combo7', lineArtImg: 'https://i.postimg.cc/4xRtyMd1/1780657033975.png', prices: { chestnut: 29560, oak: 36990 }, recipe: { 'doubleSlideDoor': 4 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 80, y: 200 }] },
@@ -601,24 +616,17 @@
             canvas.appendChild(el);
         }
 
-        // 🌟 核心修正：方案 B 組合自動拆解降級機制
         function removeCabinet(id) {
             const index = placedCabinets.findIndex(c => c.id === id);
             if (index !== -1) {
                 const instanceId = placedCabinets[index].comboInstanceId;
                 
-                // 1. 先把點選的這一格櫃子從畫布與陣列中砍掉
                 placedCabinets.splice(index, 1);
                 const el = document.getElementById(id);
                 if (el) el.remove();
                 
-                // 2. 如果這格屬於某個組合款
                 if (instanceId) {
-                    // 將該組合從 activeCombos 註銷，代表不再享受「組合特惠價」
                     activeCombos = activeCombos.filter(ac => ac.instanceId !== instanceId);
-                    
-                    // 遍歷所有剩下還在畫布上的櫃子，只要屬於該組合的，全部強行解除綁定 (comboInstanceId 設為 null)
-                    // 這樣它們就會自動降級為一般的「自由配單元件」
                     placedCabinets.forEach(c => {
                         if (c.comboInstanceId === instanceId) {
                             c.comboInstanceId = null;
@@ -829,15 +837,23 @@
             if (!designData) return;
             try {
                 const cabList = decodeURIComponent(designData).split('|');
+                let foundInstances = {};
+
                 cabList.forEach(cabStr => {
                     const [, colorKey, key, xStr, yStr, comboInstId] = cabStr.split('_');
                     const x = parseInt(xStr); const y = parseInt(yStr);
                     const prod = productsData.find(p => p.key === key);
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none') ? comboInstId : null;
-                        if (targetInstId && !activeCombos.some(ac => ac.instanceId === targetInstId)) {
-                            const matchedTemplate = combosData.find(cb => cb.recipe[key] > 0);
-                            activeCombos.push({ instanceId: targetInstId, templateId: matchedTemplate ? matchedTemplate.id : 'combo1', colorKey: colorKey });
+                        
+                        if (targetInstId && !foundInstances[targetInstId]) {
+                            let matchedTemplate = combosData.find(cb => cb.id === 'combo4');
+                            activeCombos.push({ 
+                                instanceId: targetInstId, 
+                                templateId: matchedTemplate ? matchedTemplate.id : 'combo4', 
+                                colorKey: colorKey 
+                            });
+                            foundInstances[targetInstId] = true;
                         }
                         triggerCreate(prod.w, prod.h, prod.prices[currentColor], prod.name, colorKey, key, x, y, targetInstId);
                     }
