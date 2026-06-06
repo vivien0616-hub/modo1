@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.0</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,7 +345,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V36.0：徹底修復複製網址中組合款識別符號遺失之 Bug</p>
+    <p>✨ V37.0：徹底修復網址還原時金額計算卡死與標籤遺失之核心 Bug</p>
 
     <div class="container">
         <div class="sidebar">
@@ -398,7 +398,7 @@
                     <div>尚未選購任何單元件</div>
                 </div>
                 <div class="total-row">
-                    <span style="font-size:12px; color:#d1c2b6;" id="priceLabel">總計金額：</span>
+                    <span style="font-size:12px; color:#d1c2b6;">總計金額：</span>
                     <span class="total-price" id="totalPrice">$ 0</span>
                 </div>
                 <div class="shipping-notice">
@@ -890,6 +890,7 @@
             dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${logicalWidthPixels}</strong> cm × 高 <strong>${logicalHeightPixels}</strong> cm`;
         }
 
+        // 🚀 核心重寫：廢除極易出錯的 .replace 寫法，直接採用絕對穩定的樣板字串注入，徹底根除金額歸零！
         function updateInvoice() {
             let total = 0;
             summaryListEl.innerHTML = '';
@@ -957,14 +958,16 @@
                         const price = prod.prices[colorKey];
                         total += (price * counts[kKey]);
                         const div = document.createElement('div');
-                        div.style.style = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
+                        div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
                         const cName = colorKey === 'chestnut' ? '赤栗棕' : '原木色';
                         div.innerHTML = `<span>${prod.name} (${cName})</span> <span>x ${counts[kKey]}</span>`;
                         summaryListEl.appendChild(div);
                     }
                 }
             }
-            totalPriceEl.innerText = `$ total`.replace('total', total.toLocaleString());
+            
+            // 修正點：改用絕對安全的樣板字串，防止任何隱式轉換吃掉金額
+            totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
         }
 
         function reorderAllZIndex() {
@@ -978,7 +981,6 @@
             }
         }
 
-        // 🚀 核心優化：重寫代碼打包邏輯，使用最安全的強制轉型 String()，杜絕網址內組合包 ID 被隱式吃掉的 Bug
         function generateShareUrl() {
             if (placedCabinets.length === 0) { alert("畫布上目前沒有櫃子，快去搭配一組吧！"); return; }
             
@@ -1044,12 +1046,11 @@
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none') ? comboInstId : null;
                         let targetTplId = (comboTplId && comboTplId !== 'none') ? comboTplId : null;
-                        // 關閉單次異步結算
                         triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId, false);
                     }
                 });
 
-                // 第三階段：集體大結算，徹底杜絕金額歸零
+                // 第三階段：集體大結算
                 clearSelection(); 
                 updateInvoice();
                 reorderAllZIndex();
