@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.5</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.6</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,10 +345,9 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V37.5：防禦性重構更新 - 徹底杜絕自由配與混色計帳板 Silent Fail 的歸零詛咒</p>
+    <p>✨ V37.6：網址生成機制優化 - 修正生成前強制大盤點儲存機制、延遲解碼防還原金額歸零</p>
 
     <div class="container">
-        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -374,7 +373,6 @@
             </div>
         </div>
 
-        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
@@ -382,7 +380,7 @@
             <div class="grid-canvas" id="canvas"></div>
 
             <div class="control-row">
-                <button class="share-btn" onclick="generateShareUrl()" id="shareBtn">🔗 複製我的設計網址</button>
+                <button class="share-btn" onclick="generateShareUrl()" id="shareBtn">💾 儲存設計並複製分享網址</button>
                 <div class="btn-group-row">
                     <button class="icon-btn" onclick="undoLastAction()" title="上一步">↩</button>
                     <button class="icon-btn delete-btn" id="deleteSelectionBtn" onclick="deleteSelectedCabinet()" disabled title="刪除所選物件">🗑️</button>
@@ -893,7 +891,6 @@
             dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${logicalWidthPixels}</strong> cm × 高 <strong>${logicalHeightPixels}</strong> cm`;
         }
 
-        // 🚀 V37.5 終極核心防禦性重構：採用完全隔離防崩潰機制
         function updateInvoice() {
             let total = 0;
             summaryListEl.innerHTML = '';
@@ -907,7 +904,7 @@
                 return;
             }
 
-            // 1. 先安全計算推薦組合包價格
+            // 1. 計算推薦組合包價格
             try {
                 let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId && c.comboInstanceId !== 'none').map(c => c.comboInstanceId))];
                 let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
@@ -949,10 +946,10 @@
                     }
                 }
             } catch(err) {
-                console.error("組合款價格加總異常：", err);
+                console.error("組合款加總錯誤：", err);
             }
 
-            // 2. 獨立且安全地計算自由配單元件（防禦力全滿）
+            // 2. 計算自由配單元件（防禦力全滿）
             try {
                 let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || c.comboInstanceId === 'none' || c.comboInstanceId === '');
                 if (standaloneCabinets.length > 0) {
@@ -967,7 +964,6 @@
 
                     let counts = {};
                     standaloneCabinets.forEach(c => { 
-                        // 強制防禦：萬一物件遺失特徵，進行預設保險
                         let checkKey = c.key || 'noDoor';
                         let checkColor = c.colorKey || 'chestnut';
                         const k = `${checkKey}_${checkColor}`; 
@@ -996,10 +992,9 @@
                     }
                 }
             } catch(err) {
-                console.error("自由配價格加總異常：", err);
+                console.error("自由配加總錯誤：", err);
             }
             
-            // 3. 確保無論前面發生什麼，最終一定會把金額正確印在網頁畫面上
             totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
             priceLabelEl.style.display = 'inline'; 
         }
@@ -1015,9 +1010,23 @@
             }
         }
 
+        // 🚀 V37.6 核心優化：生成網址前，強制進行記憶體與畫面同步大盤點（儲存功能）
         function generateShareUrl() {
             if (placedCabinets.length === 0) { alert("畫布上目前沒有櫃子，快去搭配一組吧！"); return; }
             
+            // 【強制大盤點機制】重新把畫面上存在的 DOM 狀態更新回儲存陣列，確保資訊百分之百同步
+            const currentDOMs = canvas.querySelectorAll('.placed-cabinet');
+            currentDOMs.forEach(el => {
+                const cabData = placedCabinets.find(c => c.id === el.id);
+                if (cabData) {
+                    cabData.x = parseInt(el.style.left) || 0;
+                    // 還原正確的 y 座標
+                    let currentTop = parseInt(el.style.top) || 0;
+                    cabData.y = currentTop + (cabData.h + PERSPECTIVE_OVERLAP) - cabData.h;
+                }
+            });
+
+            // 盤點完畢後，安全、精確地打包資料
             const codes = placedCabinets.map(c => {
                 const cColor = String(c.colorKey || 'chestnut');
                 const cKey = String(c.key || '');
@@ -1034,18 +1043,26 @@
             
             navigator.clipboard.writeText(shareUrl).then(() => {
                 const btn = document.getElementById('shareBtn');
-                btn.innerText = "🎉 網址複製成功！"; btn.style.background = "#2e7d32";
-                setTimeout(() => { btn.innerText = "🔗 複製我的設計網址"; btn.style.background = "#b58d6d"; }, 2000);
+                btn.innerText = "💾 設計已儲存並複製成功！"; btn.style.background = "#2e7d32";
+                setTimeout(() => { btn.innerText = "💾 儲存設計並複製分享網址"; btn.style.background = "#b58d6d"; }, 2000);
             }).catch(err => { prompt("請手動複製下方的專屬設計網址：", shareUrl); });
         }
 
+        // 🚀 V37.6 核心優化：點開網址還原時，給予 150ms 延遲精算緩衝，避免瀏覽器未就緒導致金額歸零
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
             if (!designData) return;
             try {
+                // 先清空，避免疊加
+                const cabs = canvas.querySelectorAll('.placed-cabinet');
+                cabs.forEach(c => c.remove());
+                placedCabinets = [];
+                activeCombos = [];
+
                 const cabList = decodeURIComponent(designData).split('|');
                 
+                // 第一階段：先建立組合包的主索引
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     if (parts.length < 6) return;
@@ -1065,6 +1082,7 @@
                     }
                 });
 
+                // 第二階段：將實體櫃子逐一放回畫布
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     const colorKey = parts[1];
@@ -1083,10 +1101,12 @@
                 });
 
                 clearSelection(); 
-                updateInvoice();
                 reorderAllZIndex();
                 
-                setTimeout(() => { updateInvoice(); }, 120);
+                // 🔥【核心防禦延遲】給予瀏覽器 150 毫秒的安全時間，等所有 DOM 元素與圖片就緒後才執行最終金額精算
+                setTimeout(() => { 
+                    updateInvoice(); 
+                }, 150);
             } catch (e) { console.error("網址設計還原失敗：", e); }
         }
 
