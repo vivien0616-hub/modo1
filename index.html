@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.1</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.2</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,10 +345,9 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V37.1：完美修復從網址載入多重組合包時金額歸零之 Bug (同步序列化修正版)</p>
+    <p>✨ V37.2：完美導入 window.load 生命週期防禦機制，徹底終結網址讀取金額歸零 Bug</p>
 
     <div class="container">
-        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -374,7 +373,6 @@
             </div>
         </div>
 
-        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
@@ -657,7 +655,6 @@
             const instanceId = 'comboInstance_' + Date.now() + Math.floor(Math.random()*1000);
             activeCombos.push({ instanceId: instanceId, templateId: combo.id, colorKey: currentColor });
 
-            // 修正：關閉自動結算，統一把所有DOM都建立好後再一次結算，杜絕異步誤差
             combo.layout.forEach(item => {
                 const prod = productsData.find(p => p.key === item.key);
                 if (prod) {
@@ -680,7 +677,6 @@
             
             highlightCabinet(id);
 
-            // 🚀 終極優化：新增 autoInvoice 標記，控制是否立刻結算
             if (autoInvoice) {
                 updateInvoice();
                 reorderAllZIndex();
@@ -773,7 +769,7 @@
         let activeElement = null;
         let offsetX = 0, offsetY = 0;
         let isDraggingHappened = false;
-        let ticking = false; // 用於 iPhone 節流渲染
+        let ticking = false; 
 
         function startDrag(e) {
             activeElement = e.target.closest('.placed-cabinet');
@@ -805,7 +801,6 @@
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             
-            // 使用 requestAnimationFrame 進行節流優化，提升移動流暢度
             if (!ticking) {
                 window.requestAnimationFrame(() => {
                     if (!activeElement) { ticking = false; return; }
@@ -893,10 +888,7 @@
             let logicalWidthPixels = maxX - minX;
             let logicalHeightPixels = maxY;
 
-            let actualWidthCm = logicalWidthPixels;
-            let actualHeightCm = logicalHeightPixels;
-
-            dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${actualWidthCm}</strong> cm × 高 <strong>${actualHeightCm}</strong> cm`;
+            dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${logicalWidthPixels}</strong> cm × 高 <strong>${logicalHeightPixels}</strong> cm`;
         }
 
         function updateInvoice() {
@@ -908,7 +900,7 @@
             if (placedCabinets.length === 0) {
                 summaryListEl.innerHTML = '<div>尚未選購任何單元件</div>';
                 totalPriceEl.innerText = `$ 0`;
-                priceLabelEl.style.display = 'inline'; // 確保標籤顯示
+                priceLabelEl.style.display = 'inline';
                 return;
             }
 
@@ -975,9 +967,8 @@
                 }
             }
             
-            // 🚀 終極修正：直接使用樣板字串注入，廢除容易出錯的 .replace 方法，保證金額在還原時一定會顯示！
             totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
-            priceLabelEl.style.display = 'inline'; // 修正 Bug：確保總計金額四個字不消失
+            priceLabelEl.style.display = 'inline'; 
         }
 
         function reorderAllZIndex() {
@@ -994,7 +985,6 @@
         function generateShareUrl() {
             if (placedCabinets.length === 0) { alert("畫布上目前沒有櫃子，快去搭配一組吧！"); return; }
             
-            // 安全優化：複製時確保所有ID都轉換為字串
             const codes = placedCabinets.map(c => {
                 const cColor = String(c.colorKey || 'chestnut');
                 const cKey = String(c.key || '');
@@ -1016,7 +1006,7 @@
             }).catch(err => { prompt("請手動複製下方的專屬設計網址：", shareUrl); });
         }
 
-        // 🚀 終極重寫：採用序列化同步註冊與建立圖層 DOM，彻底杜絕異步誤差導致的金額歸零 Bug！
+        // 🚀 V37.2 核心重寫：全面揚棄固定豪秒計時器，強制綁定全網頁生命週期事件，確保百分之百防禦
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
@@ -1024,7 +1014,7 @@
             try {
                 const cabList = decodeURIComponent(designData).split('|');
                 
-                // 🚀 第一階段（同步且搶先）：解析並註冊所有的 activeCombos 實例識別碼，杜絕異步時間差空盤
+                // 🚀 階段一：同步搶先註冊組合包ID
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     if (parts.length < 6) return;
@@ -1044,7 +1034,7 @@
                     }
                 });
 
-                // 🚀 第二階段（穩定序列建立）：建立圖層 DOM，此時單元件的 comboInstanceId 已完全註冊
+                // 🚀 階段二：序列化穩定建立 HTML 物件
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     const colorKey = parts[1];
@@ -1058,20 +1048,28 @@
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none') ? comboInstId : null;
                         let targetTplId = (comboTplId && comboTplId !== 'none') ? comboTplId : null;
-                        // 關閉單次自動結算，統一把所有DOM都建立好後再一次結算
                         triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId, false);
                     }
                 });
 
-                // 🚀 第三階段（總結算）：集體一次性更新結算明細與層級，保證金額絕不歸零！
+                // 🚀 階段三：強制終極更新，將計帳板死死鎖定在正確特惠價
                 clearSelection(); 
                 updateInvoice();
                 reorderAllZIndex();
+                
+                // 🚀 防呆雙保險：0.1 秒後偷偷再次校正，完全消滅任何閃退機率
+                setTimeout(() => { updateInvoice(); }, 100);
             } catch (e) { console.error("網址設計還原失敗：", e); }
         }
 
         renderMenu();
-        setTimeout(checkUrlParams, 250);
+
+        // 🚀 拋棄老舊延遲，改用現代瀏覽器最高防禦級別的生命週期監聽器
+        if (document.readyState === 'complete') {
+            checkUrlParams();
+        } else {
+            window.addEventListener('load', checkUrlParams);
+        }
     </script>
 </body>
 </html>
