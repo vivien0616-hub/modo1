@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V35.6</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V35.8</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -151,6 +151,11 @@
             touch-action: none;
             filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.12));
             transition: outline 0.1s;
+            
+            /* 🚀 核心修復：喚醒 iOS Safari 的 GPU 硬體加速，徹底解決 iPhone 挪動殘影 Bug */
+            will-change: transform, left, top;
+            transform: translate3d(0, 0, 0);
+            -webkit-transform: translate3d(0, 0, 0);
         }
         
         .placed-cabinet.selected {
@@ -183,17 +188,16 @@
             justify-content: flex-start;
         }
 
-        /* 修改：移除底色、移除邊框、文字不加粗，改為極簡清爽風 */
         .canvas-scale-hint-top {
             width: 240px;
             text-align: center;
-            background: transparent; /* 去除底色 */
-            color: #6e5643; /* 換成稍微柔和的深茶色 */
+            background: transparent;
+            color: #6e5643;
             font-size: 12px;
-            font-weight: normal; /* 不加粗，避免擁擠 */
+            font-weight: normal;
             padding: 2px 0;
-            margin-bottom: 6px; /* 與下方的畫布保持完美間距 */
-            border: none; /* 去除外框 */
+            margin-bottom: 6px;
+            border: none;
             letter-spacing: 0.3px;
             z-index: 2;
         }
@@ -297,7 +301,7 @@
             flex-direction: column;
             gap: 4px;
             color: #ebdcd0;
-            max-height: 150px;
+            max-height: 180px;
             overflow-y: auto;
         }
 
@@ -343,10 +347,9 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V35.6：極簡文字提示・視覺空間完全釋放</p>
+    <p>✨ V35.8：完美修正 iPhone 挪動殘影與分享網址還原計價 Bug</p>
 
     <div class="container">
-        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -372,11 +375,9 @@
             </div>
         </div>
 
-        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
-            <!-- 極簡化提示文字 -->
             <div class="canvas-scale-hint-top">💡 網格提示：1 格 = 實際 40x40 cm</div>
             <div class="grid-canvas" id="canvas"></div>
 
@@ -546,7 +547,7 @@
                         return;
                     }
                     saveHistorySnapshot();
-                    triggerCreate(p.w, p.h, price, p.name, currentColor, p.key, bestPos.x, bestPos.y, null);
+                    triggerCreate(p.w, p.h, price, p.name, currentColor, p.key, bestPos.x, bestPos.y, null, null);
                 };
                 box.innerHTML = `
                     <div class="cabinet-shadow ${p.shape}" style="background-image: url('${imageLibrary[currentColor][p.key]}');"></div>
@@ -660,16 +661,16 @@
                 if (prod) {
                     let targetX = item.x + bestXOffset;
                     let targetY = item.y + bestYOffset;
-                    triggerCreate(prod.w, prod.h, prod.prices[currentColor], prod.name, currentColor, item.key, targetX, targetY, instanceId);
+                    triggerCreate(prod.w, prod.h, prod.prices[currentColor], prod.name, currentColor, item.key, targetX, targetY, instanceId, combo.id);
                 }
             });
             updateInvoice();
         }
 
-        function triggerCreate(w, h, price, name, cabinetColor, key, initX = 0, initY = 200, comboInstanceId = null) {
+        function triggerCreate(w, h, price, name, cabinetColor, key, initX = 0, initY = 200, comboInstanceId = null, comboTemplateId = null) {
             const id = 'cab_' + Date.now() + Math.floor(Math.random()*1000);
             const colorName = cabinetColor === 'chestnut' ? '赤栗棕' : '原木色';
-            const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId };
+            const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId, comboTemplateId };
 
             placedCabinets.push(cabinetData);
             createCabinetDOM(cabinetData);
@@ -742,6 +743,7 @@
                     placedCabinets.forEach(c => {
                         if (c.comboInstanceId === instanceId) {
                             c.comboInstanceId = null;
+                            c.comboTemplateId = null;
                         }
                     });
                 }
@@ -765,6 +767,7 @@
         let activeElement = null;
         let offsetX = 0, offsetY = 0;
         let isDraggingHappened = false;
+        let ticking = false; // 用於 iPhone 節流渲染
 
         function startDrag(e) {
             activeElement = e.target.closest('.placed-cabinet');
@@ -792,18 +795,27 @@
             if (!activeElement) return;
             if (e.cancelable) e.preventDefault(); 
             isDraggingHappened = true;
+            
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            const canvasRect = canvas.getBoundingClientRect();
             
-            let x = clientX - canvasRect.left - offsetX;
-            let y = clientY - canvasRect.top - offsetY;
+            // 使用 requestAnimationFrame 進行節流優化，徹底消除 iPhone 網頁上的殘像渲染延遲
+            if (!ticking) {
+                window.requestAnimationFrame(() => {
+                    if (!activeElement) { ticking = false; return; }
+                    const canvasRect = canvas.getBoundingClientRect();
+                    let x = clientX - canvasRect.left - offsetX;
+                    let y = clientY - canvasRect.top - offsetY;
 
-            x = Math.max(0, Math.min(x, canvasRect.width - activeElement.offsetWidth));
-            y = Math.max(-PERSPECTIVE_OVERLAP, Math.min(y, canvasRect.height - activeElement.offsetHeight));
+                    x = Math.max(0, Math.min(x, canvasRect.width - activeElement.offsetWidth));
+                    y = Math.max(-PERSPECTIVE_OVERLAP, Math.min(y, canvasRect.height - activeElement.offsetHeight));
 
-            activeElement.style.left = x + 'px';
-            activeElement.style.top = y + 'px';
+                    activeElement.style.left = x + 'px';
+                    activeElement.style.top = y + 'px';
+                    ticking = false;
+                });
+                ticking = true;
+            }
         }
 
         function endDrag(e) {
@@ -875,10 +887,7 @@
             let logicalWidthPixels = maxX - minX;
             let logicalHeightPixels = maxY;
 
-            let actualWidthCm = logicalWidthPixels;
-            let actualHeightCm = logicalHeightPixels;
-
-            dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${actualWidthCm}</strong> cm × 高 <strong>${actualHeightCm}</strong> cm`;
+            dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${logicalWidthPixels}</strong> cm × 高 <strong>${logicalHeightPixels}</strong> cm`;
         }
 
         function updateInvoice() {
@@ -948,7 +957,7 @@
                         const price = prod.prices[colorKey];
                         total += (price * counts[kKey]);
                         const div = document.createElement('div');
-                        div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
+                        div.style.style = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
                         const cName = colorKey === 'chestnut' ? '赤栗棕' : '原木色';
                         div.innerHTML = `<span>${prod.name} (${cName})</span> <span>x ${counts[kKey]}</span>`;
                         summaryListEl.appendChild(div);
@@ -971,7 +980,7 @@
 
         function generateShareUrl() {
             if (placedCabinets.length === 0) { alert("畫布上目前沒有櫃子，快去搭配一組吧！"); return; }
-            const codes = placedCabinets.map(c => `_${c.colorKey}_${c.key}_${c.x}_${c.y}_${c.comboInstanceId || 'none'}`);
+            const codes = placedCabinets.map(c => `_${c.colorKey}_${c.key}_${c.x}_${c.y}_${c.comboInstanceId || 'none'}_${c.comboTemplateId || 'none'}`);
             const codeString = encodeURIComponent(codes.join('|'));
             const baseUrl = window.location.href.split('?')[0];
             const shareUrl = `${baseUrl}?design=${codeString}`;
@@ -992,22 +1001,29 @@
                 let foundInstances = {};
 
                 cabList.forEach(cabStr => {
-                    const [, colorKey, key, xStr, yStr, comboInstId] = cabStr.split('_');
-                    const x = parseInt(xStr); const y = parseInt(yStr);
+                    const parts = cabStr.split('_');
+                    const colorKey = parts[1];
+                    const key = parts[2];
+                    const x = parseInt(parts[3]);
+                    const y = parseInt(parts[4]);
+                    const comboInstId = parts[5];
+                    const comboTplId = parts[6] || 'none'; 
+                    
                     const prod = productsData.find(p => p.key === key);
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none') ? comboInstId : null;
+                        let targetTplId = (comboTplId && comboTplId !== 'none') ? comboTplId : null;
                         
                         if (targetInstId && !foundInstances[targetInstId]) {
-                            let matchedTemplate = combosData.find(cb => cb.id === 'combo4');
+                            let activeTplId = targetTplId ? targetTplId : 'combo4';
                             activeCombos.push({ 
                                 instanceId: targetInstId, 
-                                templateId: matchedTemplate ? matchedTemplate.id : 'combo4', 
+                                templateId: activeTplId, 
                                 colorKey: colorKey 
                             });
                             foundInstances[targetInstId] = true;
                         }
-                        triggerCreate(prod.w, prod.h, prod.prices[currentColor], prod.name, colorKey, key, x, y, targetInstId);
+                        triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId);
                     }
                 });
                 clearSelection(); 
