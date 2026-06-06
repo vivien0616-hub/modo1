@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.2</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.3</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -20,6 +20,7 @@
         h1 { color: #3d2f25; margin: 10px 0 5px 0; font-size: 22px; font-weight: bold; text-align: center; }
         p { color: #8c7665; margin-bottom: 20px; font-size: 13px; text-align: center; }
 
+        /* 核心手機版修正：預設在大螢幕是橫向 flex，下面會用 @media 處理手機版直向 */
         .container {
             display: flex;
             gap: 25px;
@@ -355,12 +356,49 @@
         .output-image-section img {
             width: 100%; height: auto; border: 3px solid #4a3c31; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); background: #f5efe9;
         }
+
+        /* 📱【RWD 手機版響應式全面重構】當螢幕寬度小於或等於 768px 時觸發 */
+        @media screen and (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 18px;
+            }
+            .container {
+                flex-direction: column; /* 讓原本併排的手機版改成由上而下的「單一整頁」 */
+                padding: 12px;
+                gap: 20px;
+            }
+            .sidebar {
+                max-height: none; /* 解除選單高度限制，讓它完整在頁面上半部展開 */
+                padding-right: 0;
+            }
+            .component-grid {
+                grid-template-columns: 1fr 1fr; /* 維持雙排商品按鈕，但在手機上有充裕空間 */
+                gap: 8px;
+            }
+            .component-box {
+                min-height: 140px;
+                padding: 10px 5px;
+            }
+            .canvas-area {
+                width: 100%;
+                align-items: center;
+                border-top: 2px dashed #ebdcd0; /* 視覺上加上分隔線 */
+                padding-top: 20px;
+                margin-top: 10px;
+            }
+            .price-panel {
+                max-width: 100%; /* 計算面板也自動撐滿手機螢幕 */
+            }
+        }
     </style>
 </head>
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V36.2：修正上排櫃體完美壓住下排櫃頂之 2.5D 圖層排序</p>
+    <p>✨ V36.3：修正並優化全行動裝置 RWD 滿版單頁佈局</p>
 
     <div class="container">
         <div class="sidebar">
@@ -869,12 +907,9 @@
             updateInvoice();
         }
 
-        // 🎯【核心修正修正】真正符合有櫃頂疊放的邏輯：
-        // 上排櫃子 (Y值較小) 的層級反而要最高（壓在前方遮蓋下排櫃頂），下排櫃體 (Y值較大) 層級最低！
         function reorderAllZIndex() {
             const list = [...placedCabinets];
             list.sort((a, b) => {
-                // Y 軸越小的（越靠上排），層級 Z-Index 要越高，因此用 b.y - a.y 進行降序排列
                 if (a.y !== b.y) return b.y - a.y; 
                 return a.x - b.x; 
             });
@@ -1012,7 +1047,7 @@
             
             ctx.fillStyle = '#8c7665';
             ctx.font = '11px "Helvetica Neue", Arial, sans-serif';
-            ctx.fillText('✨ V36.2：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
+            ctx.fillText('✨ V36.3：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
 
             ctx.strokeStyle = '#ebdcd0';
             ctx.lineWidth = 1;
@@ -1037,7 +1072,6 @@
             ctx.strokeRect(startX, startY, 240, 240);
 
             const imagePromises = [];
-            // 🎯【核心修正】匯出圖片處也同步修改：Y軸越小（上排）的越後面繪製 (代表最上層)
             const sortedCabinets = [...placedCabinets].sort((a, b) => {
                 if (a.y !== b.y) return b.y - a.y;
                 return a.x - b.x;
