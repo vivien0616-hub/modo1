@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V38.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V41.0</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,10 +345,9 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V38.0：終極修復長度解析判定錯誤，全系統網址還原完美精算計價</p>
+    <p>✨ V41.0：精準鎖定並修復「網址複製後重新開啟」組合包特惠價消失之極致穩定版</p>
 
     <div class="container">
-        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -374,7 +373,6 @@
             </div>
         </div>
 
-        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
@@ -464,7 +462,7 @@
             { name: '2x3 臥室五斗櫃', id: 'combo5', lineArtImg: 'https://i.postimg.cc/PrwYtht3/1780657009329.png', prices: { chestnut: 23970, oak: 28990 }, recipe: { 'doubleSlideDoor': 1, 'doubleDrawers': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'doubleDrawers', x: 0, y: 160 }, { key: 'doubleDrawers', x: 0, y: 200 }] },
             { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.postimg.cc/bNtkz8zB/1780657026650.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'pressDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'doubleDrawers', x: 80, y: 200 }, { key: 'noDoor', x: 160, y: 200 }, { key: 'pressDoor', x: 200, y: 200 }] },
             { name: '4x2 客餐收納櫃', id: 'combo7', lineArtImg: 'https://i.postimg.cc/4xRtyMd1/1780657033975.png', prices: { chestnut: 29560, oak: 36990 }, recipe: { 'doubleSlideDoor': 4 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 80, y: 200 }] },
-            { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.postimg.cc/1316XTtr/1780657045818.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { Hohenzollern: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
+            { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.postimg.cc/1316XTtr/1780657045818.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
         ];
 
         const canvas = document.getElementById('canvas');
@@ -672,7 +670,12 @@
         function triggerCreate(w, h, price, name, cabinetColor, key, initX = 0, initY = 200, comboInstanceId = null, comboTemplateId = null, autoInvoice = true) {
             const id = 'cab_' + Date.now() + Math.floor(Math.random()*1000);
             const colorName = cabinetColor === 'chestnut' ? '赤栗棕' : '原木色';
-            const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId, comboTemplateId };
+            
+            // 🔥【V41.0 強效整合】：不論是新拉還是網址還原，一律洗淨標籤字串，確保與計價核心 100% 連動
+            let cleanInstanceId = (comboInstanceId === 'none' || comboInstanceId === '' || !comboInstanceId) ? null : comboInstanceId;
+            let cleanTemplateId = (comboTemplateId === 'none' || comboTemplateId === '' || !comboTemplateId) ? null : comboTemplateId;
+
+            const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId: cleanInstanceId, comboTemplateId: cleanTemplateId };
 
             placedCabinets.push(cabinetData);
             createCabinetDOM(cabinetData);
@@ -908,7 +911,7 @@
 
             // 1. 計算推薦組合包價格
             try {
-                let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId && c.comboInstanceId !== 'none' && c.comboInstanceId !== '').map(c => c.comboInstanceId))];
+                let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId !== null).map(c => c.comboInstanceId))];
                 let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
 
                 let comboGroups = {};
@@ -953,7 +956,7 @@
 
             // 2. 計算自由配單元件
             try {
-                let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || c.comboInstanceId === 'none' || c.comboInstanceId === '');
+                let standaloneCabinets = placedCabinets.filter(c => c.comboInstanceId === null);
                 if (standaloneCabinets.length > 0) {
                     const addonTitle = document.createElement('div');
                     addonTitle.style.fontSize = '12px'; addonTitle.style.color = '#ebdcd0'; addonTitle.style.marginTop = '6px';
@@ -966,8 +969,8 @@
 
                     let counts = {};
                     standaloneCabinets.forEach(c => { 
-                        let checkKey = c.key || 'noDoor';
-                        let checkColor = c.colorKey || 'chestnut';
+                        let checkKey = c.key;
+                        let checkColor = c.colorKey;
                         const k = `${checkKey}_${checkColor}`; 
                         counts[k] = (counts[k] || 0) + 1; 
                     });
@@ -1046,7 +1049,7 @@
             }).catch(err => { prompt("請手動複製下方的專屬設計網址：", shareUrl); });
         }
 
-        // 🚀 V38.0 核心安全修正：寬容防禦，不再因為 parts.length 誤判而將還原數據退件！
+        // 🔥【V41.0 核心修正】：徹底重寫網址還原邏輯，強制雙向實時同步綁定，解決計價消失的死結
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
@@ -1059,10 +1062,10 @@
 
                 const cabList = decodeURIComponent(designData).split('|');
                 
-                // 第一階段：先抓出所有有效的組合套餐實例
+                // 第一階段：抓取有效的組合包套餐實例
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
-                    if (parts.length < 5) return; // 容錯放寬
+                    if (parts.length < 5) return;
                     
                     const colorKey = parts[1];
                     const comboInstId = parts[5];
@@ -1080,10 +1083,10 @@
                     }
                 });
 
-                // 第二階段：將櫃子精準倒回畫布與計價記憶體陣列
+                // 第二階段：將櫃子精準倒回，並【即時完成】雙向清洗標籤與計價綁定
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
-                    if (parts.length < 5) return; // 容錯放寬到 5 即可
+                    if (parts.length < 5) return;
                     
                     const colorKey = parts[1];
                     const key = parts[2];
@@ -1096,6 +1099,8 @@
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none' && comboInstId !== '') ? comboInstId : null;
                         let targetTplId = (comboTplId && comboTplId !== 'none' && comboTplId !== '') ? comboTplId : null;
+                        
+                        // 這裡改為帶入 false，但我們會隨後立即在同步線程中刷新
                         triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId, false);
                     }
                 });
@@ -1103,9 +1108,8 @@
                 clearSelection(); 
                 reorderAllZIndex();
                 
-                setTimeout(() => { 
-                    updateInvoice(); 
-                }, 150);
+                // 🔥 移除舊版的不可靠非同步時間差，立刻精準調用，讓網址開啟時價格瞬間同步！
+                updateInvoice();
             } catch (e) { console.error("網址設計還原失敗：", e); }
         }
 
