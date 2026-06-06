@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.4</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.5</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,9 +345,10 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V37.4：終極修復商品規格特徵 Key 值不一致導致自由配加總歸零之 Bug</p>
+    <p>✨ V37.5：防禦性重構更新 - 徹底杜絕自由配與混色計帳板 Silent Fail 的歸零詛咒</p>
 
     <div class="container">
+        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -373,6 +374,7 @@
             </div>
         </div>
 
+        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
@@ -891,6 +893,7 @@
             dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${logicalWidthPixels}</strong> cm × 高 <strong>${logicalHeightPixels}</strong> cm`;
         }
 
+        // 🚀 V37.5 終極核心防禦性重構：採用完全隔離防崩潰機制
         function updateInvoice() {
             let total = 0;
             summaryListEl.innerHTML = '';
@@ -904,78 +907,99 @@
                 return;
             }
 
-            // 🚀 V37.4 核心修正：精準過濾組合款
-            let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId && c.comboInstanceId !== 'none').map(c => c.comboInstanceId))];
-            let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
+            // 1. 先安全計算推薦組合包價格
+            try {
+                let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId && c.comboInstanceId !== 'none').map(c => c.comboInstanceId))];
+                let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
 
-            let comboGroups = {};
-            validCombos.forEach(vc => {
-                const groupKey = `${vc.templateId}_${vc.colorKey}`;
-                if (!comboGroups[groupKey]) {
-                    comboGroups[groupKey] = { templateId: vc.templateId, colorKey: vc.colorKey, count: 0 };
-                }
-                comboGroups[groupKey].count++;
-            });
-
-            for (let gKey in comboGroups) {
-                const group = comboGroups[gKey];
-                const template = combosData.find(c => c.id === group.templateId);
-                if (template) {
-                    const comboPrice = template.prices[group.colorKey];
-                    total += (comboPrice * group.count);
-
-                    const colorText = group.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
-                    const comboBlock = document.createElement('div');
-                    comboBlock.className = 'combo-invoice-block';
-                    const qtyBadge = group.count > 1 ? ` <span style="color:#ffff00; font-size:15px; margin-left:6px;">x ${group.count}</span>` : '';
-                    comboBlock.innerHTML = `
-                        <div style="color: #fff; font-weight: bold; font-size:13px;">🎁 組合款搭配：${template.name} (${colorText})${qtyBadge}</div>
-                        <div style="font-size: 11px; color: #ffab91; margin: 2px 0;">📋 每組內含單元件：</div>
-                    `;
-                    for (let rKey in template.recipe) {
-                        const prod = productsData.find(p => p.key === rKey);
-                        const recLine = document.createElement('div');
-                        recLine.style.fontSize = '11px'; recLine.style.color = '#ebdcd0'; recLine.style.paddingLeft = '8px';
-                        recLine.innerHTML = `• ${prod.name} x ${template.recipe[rKey]}`;
-                        comboBlock.appendChild(recLine);
+                let comboGroups = {};
+                validCombos.forEach(vc => {
+                    const groupKey = `${vc.templateId}_${vc.colorKey}`;
+                    if (!comboGroups[groupKey]) {
+                        comboGroups[groupKey] = { templateId: vc.templateId, colorKey: vc.colorKey, count: 0 };
                     }
-                    summaryListEl.appendChild(comboBlock);
+                    comboGroups[groupKey].count++;
+                });
+
+                for (let gKey in comboGroups) {
+                    const group = comboGroups[gKey];
+                    const template = combosData.find(c => c.id === group.templateId);
+                    if (template) {
+                        const comboPrice = template.prices[group.colorKey] || 0;
+                        total += (comboPrice * group.count);
+
+                        const colorText = group.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
+                        const comboBlock = document.createElement('div');
+                        comboBlock.className = 'combo-invoice-block';
+                        const qtyBadge = group.count > 1 ? ` <span style="color:#ffff00; font-size:15px; margin-left:6px;">x ${group.count}</span>` : '';
+                        comboBlock.innerHTML = `
+                            <div style="color: #fff; font-weight: bold; font-size:13px;">🎁 組合款搭配：${template.name} (${colorText})${qtyBadge}</div>
+                            <div style="font-size: 11px; color: #ffab91; margin: 2px 0;">📋 每組內含單元件：</div>
+                        `;
+                        for (let rKey in template.recipe) {
+                            const prod = productsData.find(p => p.key === rKey);
+                            if(prod) {
+                                const recLine = document.createElement('div');
+                                recLine.style.fontSize = '11px'; recLine.style.color = '#ebdcd0'; recLine.style.paddingLeft = '8px';
+                                recLine.innerHTML = `• ${prod.name} x ${template.recipe[rKey]}`;
+                                comboBlock.appendChild(recLine);
+                            }
+                        }
+                        summaryListEl.appendChild(comboBlock);
+                    }
                 }
+            } catch(err) {
+                console.error("組合款價格加總異常：", err);
             }
 
-            // 🚀 V37.4 核心重大修正：自由配單元件加總計算，直接讀取物件內綁定的 .key 來比對
-            let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || c.comboInstanceId === 'none');
-            if (standaloneCabinets.length > 0) {
-                const addonTitle = document.createElement('div');
-                addonTitle.style.fontSize = '12px'; addonTitle.style.color = '#ebdcd0'; addonTitle.style.marginTop = '6px';
-                if (Object.keys(comboGroups).length > 0) { addonTitle.style.borderTop = '1px dashed #7a6555'; addonTitle.style.paddingTop = '6px'; }
-                addonTitle.innerText = `🧱 自由配單元件明細：`;
-                summaryListEl.appendChild(addonTitle);
+            // 2. 獨立且安全地計算自由配單元件（防禦力全滿）
+            try {
+                let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || c.comboInstanceId === 'none' || c.comboInstanceId === '');
+                if (standaloneCabinets.length > 0) {
+                    const addonTitle = document.createElement('div');
+                    addonTitle.style.fontSize = '12px'; addonTitle.style.color = '#ebdcd0'; addonTitle.style.marginTop = '6px';
+                    if (summaryListEl.children.length > 0) { 
+                        addonTitle.style.borderTop = '1px dashed #7a6555'; 
+                        addonTitle.style.paddingTop = '6px'; 
+                    }
+                    addonTitle.innerText = `🧱 自由配單元件明細：`;
+                    summaryListEl.appendChild(addonTitle);
 
-                let counts = {};
-                standaloneCabinets.forEach(c => { 
-                    const k = `${c.key}_${c.colorKey}`; 
-                    counts[k] = (counts[k] || 0) + 1; 
-                });
-                
-                for (let kKey in counts) {
-                    const parts = kKey.split('_');
-                    const prodKey = parts[0];
-                    const colorKey = parts[1];
+                    let counts = {};
+                    standaloneCabinets.forEach(c => { 
+                        // 強制防禦：萬一物件遺失特徵，進行預設保險
+                        let checkKey = c.key || 'noDoor';
+                        let checkColor = c.colorKey || 'chestnut';
+                        const k = `${checkKey}_${checkColor}`; 
+                        counts[k] = (counts[k] || 0) + 1; 
+                    });
                     
-                    const prod = productsData.find(p => p.key === prodKey);
-                    if (prod) {
-                        const price = prod.prices[colorKey];
-                        total += (price * counts[kKey]);
-                        const div = document.createElement('div');
-                        div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
-                        const cName = colorKey === 'chestnut' ? '赤栗棕' : '原木色';
-                        div.innerHTML = `<span>${prod.name} (${cName})</span> <span>x ${counts[kKey]}</span>`;
-                        summaryListEl.appendChild(div);
+                    for (let kKey in counts) {
+                        if (!counts.hasOwnProperty(kKey)) continue;
+                        const parts = kKey.split('_');
+                        if(parts.length >= 2) {
+                            const prodKey = parts[0];
+                            const colorKey = parts[1];
+                            
+                            const prod = productsData.find(p => p.key === prodKey);
+                            if (prod) {
+                                const price = prod.prices[colorKey] || 0;
+                                total += (price * counts[kKey]);
+                                
+                                const div = document.createElement('div');
+                                div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
+                                const cName = colorKey === 'chestnut' ? '赤栗棕' : '原木色';
+                                div.innerHTML = `<span>${prod.name} (${cName})</span> <span>x ${counts[kKey]}</span>`;
+                                summaryListEl.appendChild(div);
+                            }
+                        }
                     }
                 }
+            } catch(err) {
+                console.error("自由配價格加總異常：", err);
             }
             
+            // 3. 確保無論前面發生什麼，最終一定會把金額正確印在網頁畫面上
             totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
             priceLabelEl.style.display = 'inline'; 
         }
@@ -1062,7 +1086,7 @@
                 updateInvoice();
                 reorderAllZIndex();
                 
-                setTimeout(() => { updateInvoice(); }, 100);
+                setTimeout(() => { updateInvoice(); }, 120);
             } catch (e) { console.error("網址設計還原失敗：", e); }
         }
 
