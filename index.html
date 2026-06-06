@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V44.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V45.0</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -23,7 +23,6 @@
         h1 { color: #3d2f25; margin: 10px 0 5px 0; font-size: 22px; font-weight: bold; text-align: center; }
         p { color: #8c7665; margin-bottom: 20px; font-size: 13px; text-align: center; }
 
-        /* 我們要截圖的目標容器 */
         .container {
             display: flex;
             gap: 25px;
@@ -182,12 +181,16 @@
             overflow: hidden;
         }
 
+        /* 為了出圖完美，讓此區塊可以擁有獨立底色與內距，同時也是 html2canvas 的捕捉目標 */
         .canvas-area {
             flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: flex-start;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
         }
 
         .canvas-scale-hint-top {
@@ -339,7 +342,7 @@
             opacity: 0.85;
         }
 
-        /* 專門為彈出完整設計圖設計的遮罩層樣式 */
+        /* 圖片展示遮罩層 */
         .image-modal {
             position: fixed;
             top: 0;
@@ -406,9 +409,10 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V44.0：【體驗升級】儲存後直接於畫面呈現完整精緻設計圖，支援長按與右鍵儲存</p>
+    <p>✨ V45.0：【精準出圖】僅擷取右側畫布、所選品項與價格清單（完美符合樣式需求）</p>
 
-    <div class="container" id="mainCaptureArea">
+    <div class="container">
+        <!-- 1. 左側選單：出圖時完全不包含這一區 -->
         <div class="sidebar" id="sidebarArea">
             <div class="section-title">1. 目前選用的櫃體顏色</div>
             <div class="color-selector">
@@ -434,7 +438,8 @@
             </div>
         </div>
 
-        <div class="canvas-area">
+        <!-- 2. 右側區域：html2canvas 將「專屬鎖定」這個區塊進行截圖 -->
+        <div class="canvas-area" id="canvasCaptureTarget">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
             <div class="canvas-scale-hint-top">💡 網格提示：1 格 = 實際 40x40 cm</div>
@@ -469,9 +474,10 @@
         </div>
     </div>
 
+    <!-- 圖片展示遮罩層 -->
     <div id="imageModal" class="image-modal">
         <div class="modal-content">
-            <p class="modal-hint">✨ 設計圖已成功生成！</p>
+            <p class="modal-hint">✨ 設計報價單已成功生成！</p>
             <p style="font-size: 12px; color: #8c7665; margin: -5px 0 5px 0;">手機請【長按圖片】、電腦請【點擊右鍵】即可儲存</p>
             <div class="modal-image-wrapper">
                 <img id="generatedImage" src="" alt="設計出圖載入中...">
@@ -870,7 +876,7 @@
                         </div>
                     `;
                 } else {
-                    cb.items.forEach(c => { standaloneCabinets.push(c); });
+                    cb.items.forEach(c => { standaloneCabinet.push(c); });
                 }
             }
 
@@ -893,28 +899,31 @@
             priceLabelEl.innerText = isComboDiscountApplied ? '超早鳥特別特惠總價：' : '總計金額：';
         }
 
-        // 修改後的設計圖生成函數：不再自動下載，改為直接在彈出遮罩呈現完整圖片
+        // 修改後的設計圖生成函數：精準鎖定右半邊的畫布與報價區
         function generateDesignImage() {
-            clearSelection(); // 截圖前清除高亮框線
+            clearSelection(); // 截圖前清除選取高亮框線
 
-            const mainArea = document.getElementById('mainCaptureArea');
-            const sidebar = document.getElementById('sidebarArea');
+            // 將擷取目標精準改為右側的專屬容器：canvasCaptureTarget
+            const rightAreaTarget = document.getElementById('canvasCaptureTarget');
             const summaryList = document.getElementById('summaryList');
             const actionBlock = document.getElementById('actionControlBlock');
             const invoiceBlock = document.getElementById('invoicePanelBlock');
             const shareBtn = document.getElementById('shareBtn');
 
-            // 1. 為了截圖完美展開，動態撐開容器
-            const prevSidebarStyle = sidebar.style.cssText;
+            // 1. 紀錄原本的樣式以便稍後復原
             const prevSummaryStyle = summaryList.style.cssText;
             const prevInvoiceStyle = invoiceBlock.style.cssText;
+            const prevRightAreaStyle = rightAreaTarget.style.cssText;
 
-            sidebar.style.maxHeight = 'none';
-            sidebar.style.overflowY = 'visible';
+            // 2. 將滾動條與隱藏區塊展開，確保價格區品項能完整顯示在產出的圖中
             summaryList.style.maxHeight = 'none';
             summaryList.style.overflowY = 'visible';
             invoiceBlock.style.maxWidth = '300px';
+            // 給予右側容器截圖時適當的精美邊距與白底
+            rightAreaTarget.style.padding = '25px';
+            rightAreaTarget.style.background = '#ffffff';
 
+            // 隱藏儲存與功能按鈕列，不讓它們出現在成品圖上
             actionBlock.style.display = 'none';
             shareBtn.style.display = 'none';
 
@@ -922,27 +931,27 @@
                 useCORS: true,
                 allowTaint: false,
                 backgroundColor: '#ffffff',
-                scale: 2, 
+                scale: 2, // 2倍解析度確保圖片細緻清晰
                 logging: false,
-                width: mainArea.offsetWidth,
-                height: mainArea.offsetHeight
+                width: rightAreaTarget.offsetWidth,
+                height: rightAreaTarget.offsetHeight
             };
 
-            // 2. 開始執行 html2canvas 截圖
-            html2canvas(mainArea, opts).then(canvasObj => {
+            // 3. 呼叫 html2canvas 對「右側畫布報價區」單獨進行擷取
+            html2canvas(rightAreaTarget, opts).then(canvasObj => {
                 const dataUrl = canvasObj.toDataURL('image/jpeg', 0.9);
 
-                // 3. 將圖片塞入彈出遮罩層，並顯示給使用者看
+                // 4. 將生成的圖片網址塞入彈出遮罩層，並顯示給使用者
                 const modal = document.getElementById('imageModal');
                 const modalImg = document.getElementById('generatedImage');
                 
                 modalImg.src = dataUrl;
-                modal.style.display = 'flex'; // 顯示遮罩
+                modal.style.display = 'flex';
 
-                // 4. 恢復原網頁的操作界面樣式
-                sidebar.style.cssText = prevSidebarStyle;
+                // 5. 恢復畫面的操作界面原狀
                 summaryList.style.cssText = prevSummaryStyle;
                 invoiceBlock.style.cssText = prevInvoiceStyle;
+                rightAreaTarget.style.cssText = prevRightAreaStyle;
                 actionBlock.style.display = 'flex';
                 shareBtn.style.display = 'flex';
             }).catch(err => {
@@ -950,15 +959,14 @@
                 alert("圖片生成失敗，請再試一次。");
                 
                 // 發生錯誤也確保介面恢復原狀
-                sidebar.style.cssText = prevSidebarStyle;
                 summaryList.style.cssText = prevSummaryStyle;
                 invoiceBlock.style.cssText = prevInvoiceStyle;
+                rightAreaTarget.style.cssText = prevRightAreaStyle;
                 actionBlock.style.display = 'flex';
                 shareBtn.style.display = 'flex';
             });
         }
 
-        // 關閉圖片彈出層的函數
         function closeModal() {
             document.getElementById('imageModal').style.display = 'none';
         }
