@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V41.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V42.0</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,7 +345,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V41.0：精準鎖定並修復「網址複製後重新開啟」組合包特惠價消失之極致穩定版</p>
+    <p>✨ V42.0：徹底移除全域組合狀態變數，直接從櫃體特徵解碼計價之終極絕對穩定版</p>
 
     <div class="container">
         <div class="sidebar">
@@ -476,7 +476,6 @@
         
         let currentColor = 'chestnut'; 
         let placedCabinets = []; 
-        let activeCombos = [];   
         let historyStack = [];
         let selectedCabinetId = null; 
 
@@ -491,7 +490,6 @@
         function saveHistorySnapshot() {
             const snapshot = {
                 placedCabinets: JSON.parse(JSON.stringify(placedCabinets)),
-                activeCombos: JSON.parse(JSON.stringify(activeCombos)),
                 selectedCabinetId: selectedCabinetId
             };
             historyStack.push(snapshot);
@@ -509,7 +507,6 @@
             cabs.forEach(c => c.remove());
 
             placedCabinets = prevState.placedCabinets;
-            activeCombos = prevState.activeCombos;
             selectedCabinetId = prevState.selectedCabinetId;
 
             placedCabinets.forEach(c => {
@@ -653,7 +650,6 @@
             saveHistorySnapshot();
 
             const instanceId = 'comboInstance_' + Date.now() + Math.floor(Math.random()*1000);
-            activeCombos.push({ instanceId: instanceId, templateId: combo.id, colorKey: currentColor });
 
             combo.layout.forEach(item => {
                 const prod = productsData.find(p => p.key === item.key);
@@ -671,9 +667,13 @@
             const id = 'cab_' + Date.now() + Math.floor(Math.random()*1000);
             const colorName = cabinetColor === 'chestnut' ? '赤栗棕' : '原木色';
             
-            // 🔥【V41.0 強效整合】：不論是新拉還是網址還原，一律洗淨標籤字串，確保與計價核心 100% 連動
             let cleanInstanceId = (comboInstanceId === 'none' || comboInstanceId === '' || !comboInstanceId) ? null : comboInstanceId;
             let cleanTemplateId = (comboTemplateId === 'none' || comboTemplateId === '' || !comboTemplateId) ? null : comboTemplateId;
+
+            // 移除尾部隱形斷行與換行符號的極致防防呆機制
+            if (cleanTemplateId) {
+                cleanTemplateId = cleanTemplateId.trim().replace(/[\r\n]/g, '');
+            }
 
             const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId: cleanInstanceId, comboTemplateId: cleanTemplateId };
 
@@ -746,7 +746,6 @@
                 if (el) el.remove();
                 
                 if (instanceId) {
-                    activeCombos = activeCombos.filter(ac => ac.instanceId !== instanceId);
                     placedCabinets.forEach(c => {
                         if (c.comboInstanceId === instanceId) {
                             c.comboInstanceId = null;
@@ -766,7 +765,6 @@
             const cabs = canvas.querySelectorAll('.placed-cabinet');
             cabs.forEach(c => c.remove());
             placedCabinets = [];
-            activeCombos = [];
             clearSelection();
             updateInvoice();
         }
@@ -896,6 +894,7 @@
             dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${logicalWidthPixels}</strong> cm × 高 <strong>${logicalHeightPixels}</strong> cm`;
         }
 
+        // 🔥【V42.0 革命性計價核心】：不依赖全域陣列，直接從現存櫃子的特徵分群計價
         function updateInvoice() {
             let total = 0;
             summaryListEl.innerHTML = '';
@@ -909,95 +908,111 @@
                 return;
             }
 
-            // 1. 計算推薦組合包價格
-            try {
-                let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId !== null).map(c => c.comboInstanceId))];
-                let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
-
-                let comboGroups = {};
-                validCombos.forEach(vc => {
-                    const groupKey = `${vc.templateId}_${vc.colorKey}`;
-                    if (!comboGroups[groupKey]) {
-                        comboGroups[groupKey] = { templateId: vc.templateId, colorKey: vc.colorKey, count: 0 };
+            // 1. 搜集目前所有帶有組合標籤的櫃子，並依據 comboInstanceId 分組
+            let comboGroups = {};
+            placedCabinets.forEach(c => {
+                if (c.comboInstanceId) {
+                    if (!comboGroups[c.comboInstanceId]) {
+                        comboGroups[c.comboInstanceId] = {
+                            templateId: c.comboTemplateId,
+                            colorKey: c.colorKey,
+                            cabinets: []
+                        };
                     }
-                    comboGroups[groupKey].count++;
-                });
+                    comboGroups[c.comboInstanceId].cabinets.push(c);
+                }
+            });
 
-                for (let gKey in comboGroups) {
-                    const group = comboGroups[gKey];
-                    const template = combosData.find(c => c.id === group.templateId);
-                    if (template) {
-                        const comboPrice = template.prices[group.colorKey] || 0;
-                        total += (comboPrice * group.count);
+            // 記錄有哪些 instanceId 被判定為真正的、完整的組合款
+            let verifiedComboInstances = new Set();
+            let comboDisplayCounts = {}; // 用於畫面呈現加總
 
-                        const colorText = group.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
-                        const comboBlock = document.createElement('div');
-                        comboBlock.className = 'combo-invoice-block';
-                        const qtyBadge = group.count > 1 ? ` <span style="color:#ffff00; font-size:15px; margin-left:6px;">x ${group.count}</span>` : '';
-                        comboBlock.innerHTML = `
-                            <div style="color: #fff; font-weight: bold; font-size:13px;">🎁 組合款搭配：${template.name} (${colorText})${qtyBadge}</div>
-                            <div style="font-size: 11px; color: #ffab91; margin: 2px 0;">📋 每組內含單元件：</div>
-                        `;
-                        for (let rKey in template.recipe) {
-                            const prod = productsData.find(p => p.key === rKey);
-                            if(prod) {
-                                const recLine = document.createElement('div');
-                                recLine.style.fontSize = '11px'; recLine.style.color = '#ebdcd0'; recLine.style.paddingLeft = '8px';
-                                recLine.innerHTML = `• ${prod.name} x ${template.recipe[rKey]}`;
-                                comboBlock.appendChild(recLine);
-                            }
+            for (let instId in comboGroups) {
+                const group = comboGroups[instId];
+                const template = combosData.find(c => c.id === group.templateId);
+                
+                if (template) {
+                    // 檢查這個群組內的櫃子數量，是否符合該範本食譜所需的總數
+                    let requiredTotal = 0;
+                    for (let rKey in template.recipe) {
+                        requiredTotal += template.recipe[rKey];
+                    }
+                    
+                    // 如果數量完全吻合，代表這是一個完好的組合套餐
+                    if (group.cabinets.length === requiredTotal) {
+                        verifiedComboInstances.add(instId);
+                        
+                        const displayKey = `${group.templateId}_${group.colorKey}`;
+                        if (!comboDisplayCounts[displayKey]) {
+                            comboDisplayCounts[displayKey] = { template, colorKey: group.colorKey, count: 0 };
                         }
-                        summaryListEl.appendChild(comboBlock);
+                        comboDisplayCounts[displayKey].count++;
+                        
+                        // 直接加上此組合包的特惠價
+                        total += (template.prices[group.colorKey] || 0);
                     }
                 }
-            } catch(err) {
-                console.error("組合款加總錯誤：", err);
             }
 
-            // 2. 計算自由配單元件
-            try {
-                let standaloneCabinets = placedCabinets.filter(c => c.comboInstanceId === null);
-                if (standaloneCabinets.length > 0) {
-                    const addonTitle = document.createElement('div');
-                    addonTitle.style.fontSize = '12px'; addonTitle.style.color = '#ebdcd0'; addonTitle.style.marginTop = '6px';
-                    if (summaryListEl.children.length > 0) { 
-                        addonTitle.style.borderTop = '1px dashed #7a6555'; 
-                        addonTitle.style.paddingTop = '6px'; 
-                    }
-                    addonTitle.innerText = `🧱 自由配單元件明細：`;
-                    summaryListEl.appendChild(addonTitle);
-
-                    let counts = {};
-                    standaloneCabinets.forEach(c => { 
-                        let checkKey = c.key;
-                        let checkColor = c.colorKey;
-                        const k = `${checkKey}_${checkColor}`; 
-                        counts[k] = (counts[k] || 0) + 1; 
-                    });
-                    
-                    for (let kKey in counts) {
-                        if (!counts.hasOwnProperty(kKey)) continue;
-                        const parts = kKey.split('_');
-                        if(parts.length >= 2) {
-                            const prodKey = parts[0];
-                            const colorKey = parts[1];
-                            
-                            const prod = productsData.find(p => p.key === prodKey);
-                            if (prod) {
-                                const price = prod.prices[colorKey] || 0;
-                                total += (price * counts[kKey]);
-                                
-                                const div = document.createElement('div');
-                                div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
-                                const cName = colorKey === 'chestnut' ? '赤栗棕' : '原木色';
-                                div.innerHTML = `<span>${prod.name} (${cName})</span> <span>x ${counts[kKey]}</span>`;
-                                summaryListEl.appendChild(div);
-                            }
-                        }
+            // 將驗證通過的組合包印在發票明細中
+            for (let dKey in comboDisplayCounts) {
+                const item = comboDisplayCounts[dKey];
+                const colorText = item.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
+                const comboBlock = document.createElement('div');
+                comboBlock.className = 'combo-invoice-block';
+                const qtyBadge = item.count > 1 ? ` <span style="color:#ffff00; font-size:15px; margin-left:6px;">x ${item.count}</span>` : '';
+                comboBlock.innerHTML = `
+                    <div style="color: #fff; font-weight: bold; font-size:13px;">🎁 組合款搭配：${item.template.name} (${colorText})${qtyBadge}</div>
+                    <div style="font-size: 11px; color: #ffab91; margin: 2px 0;">📋 每組內含單元件：</div>
+                `;
+                for (let rKey in item.template.recipe) {
+                    const prod = productsData.find(p => p.key === rKey);
+                    if(prod) {
+                        const recLine = document.createElement('div');
+                        recLine.style.fontSize = '11px'; recLine.style.color = '#ebdcd0'; recLine.style.paddingLeft = '8px';
+                        recLine.innerHTML = `• ${prod.name} x ${item.template.recipe[rKey]}`;
+                        comboBlock.appendChild(recLine);
                     }
                 }
-            } catch(err) {
-                console.error("自由配加總錯誤：", err);
+                summaryListEl.appendChild(comboBlock);
+            }
+
+            // 2. 剩餘沒有被 verified 認證的櫃子，一律視為「自由配單元件」計價
+            let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || !verifiedComboInstances.has(c.comboInstanceId));
+            
+            if (standaloneCabinets.length > 0) {
+                const addonTitle = document.createElement('div');
+                addonTitle.style.fontSize = '12px'; addonTitle.style.color = '#ebdcd0'; addonTitle.style.marginTop = '6px';
+                if (summaryListEl.children.length > 0) { 
+                    addonTitle.style.borderTop = '1px dashed #7a6555'; 
+                    addonTitle.style.paddingTop = '6px'; 
+                }
+                addonTitle.innerText = `🧱 自由配單元件明細：`;
+                summaryListEl.appendChild(addonTitle);
+
+                let standaloneCounts = {};
+                standaloneCabinets.forEach(c => { 
+                    const k = `${c.key}_${c.colorKey}`; 
+                    standaloneCounts[k] = (standaloneCounts[k] || 0) + 1; 
+                });
+                
+                for (let kKey in standaloneCounts) {
+                    const parts = kKey.split('_');
+                    const prodKey = parts[0];
+                    const colorKey = parts[1];
+                    
+                    const prod = productsData.find(p => p.key === prodKey);
+                    if (prod) {
+                        const price = prod.prices[colorKey] || 0;
+                        total += (price * standaloneCounts[kKey]);
+                        
+                        const div = document.createElement('div');
+                        div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.paddingLeft = '8px'; div.style.fontSize = '12px';
+                        const cName = colorKey === 'chestnut' ? '赤栗棕' : '原木色';
+                        div.innerHTML = `<span>${prod.name} (${cName})</span> <span>x ${standaloneCounts[kKey]}</span>`;
+                        summaryListEl.appendChild(div);
+                    }
+                }
             }
             
             totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
@@ -1049,7 +1064,6 @@
             }).catch(err => { prompt("請手動複製下方的專屬設計網址：", shareUrl); });
         }
 
-        // 🔥【V41.0 核心修正】：徹底重寫網址還原邏輯，強制雙向實時同步綁定，解決計價消失的死結
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
@@ -1058,32 +1072,9 @@
                 const cabs = canvas.querySelectorAll('.placed-cabinet');
                 cabs.forEach(c => c.remove());
                 placedCabinets = [];
-                activeCombos = [];
 
                 const cabList = decodeURIComponent(designData).split('|');
                 
-                // 第一階段：抓取有效的組合包套餐實例
-                cabList.forEach(cabStr => {
-                    const parts = cabStr.split('_');
-                    if (parts.length < 5) return;
-                    
-                    const colorKey = parts[1];
-                    const comboInstId = parts[5];
-                    const comboTplId = parts[6] || 'none';
-                    
-                    if (comboInstId && comboInstId !== 'none' && comboInstId !== '' && comboTplId && comboTplId !== 'none' && comboTplId !== '') {
-                        const isExist = activeCombos.some(ac => ac.instanceId === comboInstId);
-                        if (!isExist) {
-                            activeCombos.push({
-                                instanceId: comboInstId,
-                                templateId: comboTplId,
-                                colorKey: colorKey
-                            });
-                        }
-                    }
-                });
-
-                // 第二階段：將櫃子精準倒回，並【即時完成】雙向清洗標籤與計價綁定
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     if (parts.length < 5) return;
@@ -1100,15 +1091,12 @@
                         let targetInstId = (comboInstId && comboInstId !== 'none' && comboInstId !== '') ? comboInstId : null;
                         let targetTplId = (comboTplId && comboTplId !== 'none' && comboTplId !== '') ? comboTplId : null;
                         
-                        // 這裡改為帶入 false，但我們會隨後立即在同步線程中刷新
                         triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId, false);
                     }
                 });
 
                 clearSelection(); 
                 reorderAllZIndex();
-                
-                // 🔥 移除舊版的不可靠非同步時間差，立刻精準調用，讓網址開啟時價格瞬間同步！
                 updateInvoice();
             } catch (e) { console.error("網址設計還原失敗：", e); }
         }
