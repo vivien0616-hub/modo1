@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.7</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V38.0</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,9 +345,10 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V37.7：修復還原網址時組合包記憶體遺失 BUG，保證特惠套餐完美精算計價</p>
+    <p>✨ V38.0：終極修復長度解析判定錯誤，全系統網址還原完美精算計價</p>
 
     <div class="container">
+        <!-- 側邊選單欄 -->
         <div class="sidebar">
             <div class="section-title">1. 目前選用的櫃體顏色 (點選後再去點選下方商品)</div>
             <div class="color-selector">
@@ -373,6 +374,7 @@
             </div>
         </div>
 
+        <!-- 畫布與價格明細欄 -->
         <div class="canvas-area">
             <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
             
@@ -462,7 +464,7 @@
             { name: '2x3 臥室五斗櫃', id: 'combo5', lineArtImg: 'https://i.postimg.cc/PrwYtht3/1780657009329.png', prices: { chestnut: 23970, oak: 28990 }, recipe: { 'doubleSlideDoor': 1, 'doubleDrawers': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'doubleDrawers', x: 0, y: 160 }, { key: 'doubleDrawers', x: 0, y: 200 }] },
             { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.postimg.cc/bNtkz8zB/1780657026650.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'pressDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'doubleDrawers', x: 80, y: 200 }, { key: 'noDoor', x: 160, y: 200 }, { key: 'pressDoor', x: 200, y: 200 }] },
             { name: '4x2 客餐收納櫃', id: 'combo7', lineArtImg: 'https://i.postimg.cc/4xRtyMd1/1780657033975.png', prices: { chestnut: 29560, oak: 36990 }, recipe: { 'doubleSlideDoor': 4 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 80, y: 200 }] },
-            { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.postimg.cc/1316XTtr/1780657045818.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
+            { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.postimg.cc/1316XTtr/1780657045818.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { Hohenzollern: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
         ];
 
         const canvas = document.getElementById('canvas');
@@ -1013,7 +1015,6 @@
         function generateShareUrl() {
             if (placedCabinets.length === 0) { alert("畫布上目前沒有櫃子，快去搭配一組吧！"); return; }
             
-            // 強制大盤點：同步記憶體
             const currentDOMs = canvas.querySelectorAll('.placed-cabinet');
             currentDOMs.forEach(el => {
                 const cabData = placedCabinets.find(c => c.id === el.id);
@@ -1045,7 +1046,7 @@
             }).catch(err => { prompt("請手動複製下方的專屬設計網址：", shareUrl); });
         }
 
-        // 🚀 V37.7 終極核心修復：在還原網址時，主動、強制在記憶體中幫組合包重建套餐記錄
+        // 🚀 V38.0 核心安全修正：寬容防禦，不再因為 parts.length 誤判而將還原數據退件！
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
@@ -1058,15 +1059,15 @@
 
                 const cabList = decodeURIComponent(designData).split('|');
                 
-                // 🔥【V37.7 核心安全鎖】第一階段：解析並強制重建組合款套餐索引
+                // 第一階段：先抓出所有有效的組合套餐實例
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
-                    if (parts.length < 6) return;
+                    if (parts.length < 5) return; // 容錯放寬
+                    
                     const colorKey = parts[1];
                     const comboInstId = parts[5];
                     const comboTplId = parts[6] || 'none';
                     
-                    // 只要網址裡有記錄這屬於某個組合包實例，就強制將它塞回 activeCombos 
                     if (comboInstId && comboInstId !== 'none' && comboInstId !== '' && comboTplId && comboTplId !== 'none' && comboTplId !== '') {
                         const isExist = activeCombos.some(ac => ac.instanceId === comboInstId);
                         if (!isExist) {
@@ -1079,15 +1080,16 @@
                     }
                 });
 
-                // 第二階段：將實體櫃子逐一放回畫布
+                // 第二階段：將櫃子精準倒回畫布與計價記憶體陣列
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
-                    if (parts.length < 6) return;
+                    if (parts.length < 5) return; // 容錯放寬到 5 即可
+                    
                     const colorKey = parts[1];
                     const key = parts[2];
                     const x = parseInt(parts[3]);
                     const y = parseInt(parts[4]);
-                    const comboInstId = parts[5];
+                    const comboInstId = parts[5] || 'none';
                     const comboTplId = parts[6] || 'none';
                     
                     const prod = productsData.find(p => p.key === key);
@@ -1101,7 +1103,6 @@
                 clearSelection(); 
                 reorderAllZIndex();
                 
-                // 延遲計帳，等待 DOM 渲染完畢
                 setTimeout(() => { 
                     updateInvoice(); 
                 }, 150);
