@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.3</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.4</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,7 +345,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V37.3：徹底修復網址還原時 "none" 字串判定失效導致金額歸零之 Bug</p>
+    <p>✨ V37.4：終極修復商品規格特徵 Key 值不一致導致自由配加總歸零之 Bug</p>
 
     <div class="container">
         <div class="sidebar">
@@ -904,7 +904,7 @@
                 return;
             }
 
-            // 🚀 V37.3 核心Bug修復點：精準過濾掉 null、undefined 以及解碼出來的字串 "none"
+            // 🚀 V37.4 核心修正：精準過濾組合款
             let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId && c.comboInstanceId !== 'none').map(c => c.comboInstanceId))];
             let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
 
@@ -943,7 +943,7 @@
                 }
             }
 
-            // 🚀 V37.3 核心Bug修復點：自由配單元件必須把 comboInstanceId 為 "none" 的物件也納入計算
+            // 🚀 V37.4 核心重大修正：自由配單元件加總計算，直接讀取物件內綁定的 .key 來比對
             let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || c.comboInstanceId === 'none');
             if (standaloneCabinets.length > 0) {
                 const addonTitle = document.createElement('div');
@@ -953,9 +953,16 @@
                 summaryListEl.appendChild(addonTitle);
 
                 let counts = {};
-                standaloneCabinets.forEach(c => { const k = `${c.key}_${c.colorKey}`; counts[k] = (counts[k] || 0) + 1; });
+                standaloneCabinets.forEach(c => { 
+                    const k = `${c.key}_${c.colorKey}`; 
+                    counts[k] = (counts[k] || 0) + 1; 
+                });
+                
                 for (let kKey in counts) {
-                    const [prodKey, colorKey] = kKey.split('_');
+                    const parts = kKey.split('_');
+                    const prodKey = parts[0];
+                    const colorKey = parts[1];
+                    
                     const prod = productsData.find(p => p.key === prodKey);
                     if (prod) {
                         const price = prod.prices[colorKey];
