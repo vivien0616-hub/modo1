@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.2</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V37.3</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,7 +345,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V37.2：完美導入 window.load 生命週期防禦機制，徹底終結網址讀取金額歸零 Bug</p>
+    <p>✨ V37.3：徹底修復網址還原時 "none" 字串判定失效導致金額歸零之 Bug</p>
 
     <div class="container">
         <div class="sidebar">
@@ -904,7 +904,8 @@
                 return;
             }
 
-            let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId).map(c => c.comboInstanceId))];
+            // 🚀 V37.3 核心Bug修復點：精準過濾掉 null、undefined 以及解碼出來的字串 "none"
+            let existingComboIds = [...new Set(placedCabinets.filter(c => c.comboInstanceId && c.comboInstanceId !== 'none').map(c => c.comboInstanceId))];
             let validCombos = activeCombos.filter(ac => existingComboIds.includes(ac.instanceId));
 
             let comboGroups = {};
@@ -942,7 +943,8 @@
                 }
             }
 
-            let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId);
+            // 🚀 V37.3 核心Bug修復點：自由配單元件必須把 comboInstanceId 為 "none" 的物件也納入計算
+            let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || c.comboInstanceId === 'none');
             if (standaloneCabinets.length > 0) {
                 const addonTitle = document.createElement('div');
                 addonTitle.style.fontSize = '12px'; addonTitle.style.color = '#ebdcd0'; addonTitle.style.marginTop = '6px';
@@ -1006,7 +1008,6 @@
             }).catch(err => { prompt("請手動複製下方的專屬設計網址：", shareUrl); });
         }
 
-        // 🚀 V37.2 核心重寫：全面揚棄固定豪秒計時器，強制綁定全網頁生命週期事件，確保百分之百防禦
         function checkUrlParams() {
             const urlParams = new URLSearchParams(window.location.search);
             const designData = urlParams.get('design');
@@ -1014,7 +1015,6 @@
             try {
                 const cabList = decodeURIComponent(designData).split('|');
                 
-                // 🚀 階段一：同步搶先註冊組合包ID
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     if (parts.length < 6) return;
@@ -1034,7 +1034,6 @@
                     }
                 });
 
-                // 🚀 階段二：序列化穩定建立 HTML 物件
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     const colorKey = parts[1];
@@ -1052,19 +1051,16 @@
                     }
                 });
 
-                // 🚀 階段三：強制終極更新，將計帳板死死鎖定在正確特惠價
                 clearSelection(); 
                 updateInvoice();
                 reorderAllZIndex();
                 
-                // 🚀 防呆雙保險：0.1 秒後偷偷再次校正，完全消滅任何閃退機率
                 setTimeout(() => { updateInvoice(); }, 100);
             } catch (e) { console.error("網址設計還原失敗：", e); }
         }
 
         renderMenu();
 
-        // 🚀 拋棄老舊延遲，改用現代瀏覽器最高防禦級別的生命週期監聽器
         if (document.readyState === 'complete') {
             checkUrlParams();
         } else {
