@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V45.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V44.0</title>
     
-    <!-- 引入 html2canvas 截圖套件 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <style>
@@ -24,6 +23,7 @@
         h1 { color: #3d2f25; margin: 10px 0 5px 0; font-size: 22px; font-weight: bold; text-align: center; }
         p { color: #8c7665; margin-bottom: 20px; font-size: 13px; text-align: center; }
 
+        /* 我們要截圖的目標容器 */
         .container {
             display: flex;
             gap: 25px;
@@ -77,88 +77,324 @@
             border-color: #b58d6d;
             background: #fdfaf7;
         }
-        .color-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.1); }
-
-        .tab-header { display: flex; border-bottom: 2px solid #ebdcd0; margin-bottom: 10px; }
-        .tab-btn {
-            flex: 1; padding: 10px; background: none; border: none;
-            font-size: 13px; font-weight: bold; color: #8c7665; cursor: pointer; text-align: center;
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.1);
         }
-        .tab-btn.active { color: #b58d6d; border-bottom: 3px solid #b58d6d; margin-bottom: -2px; }
-        
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        .component-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .tab-header {
+            display: flex;
+            border-bottom: 2px solid #ebdcd0;
+            margin-bottom: 10px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: none;
+            border: none;
+            font-size: 13px;
+            font-weight: bold;
+            color: #8c7665;
+            cursor: pointer;
+            text-align: center;
+        }
+        .tab-btn.active {
+            color: #b58d6d;
+            border-bottom: 3px solid #b58d6d;
+            margin-bottom: -2px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        .component-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
 
         .component-box {
-            background: #faf8f5; border: 1px solid #ebdcd0; border-radius: 8px;
-            padding: 12px 8px; cursor: pointer; transition: all 0.2s;
-            display: flex; flex-direction: column; align-items: center;
-            text-align: center; justify-content: space-between; min-height: 155px;
+            background: #faf8f5;
+            border: 1px solid #ebdcd0;
+            border-radius: 8px;
+            padding: 12px 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            justify-content: space-between;
+            min-height: 155px;
         }
-        .component-box:hover { border-color: #b58d6d; background: #fffdfb; transform: translateY(-2px); }
+        .component-box:hover {
+            border-color: #b58d6d;
+            background: #fffdfb;
+            transform: translateY(-2px);
+        }
 
-        .thumb-40-40 { width: 60px; height: 60px; object-fit: contain; border-radius: 4px; margin-bottom: 6px; }
-        .thumb-80-40 { width: 90px; height: 45px; object-fit: contain; border-radius: 4px; margin-bottom: 6px; }
-        .combo-img-thumb { width: 100%; height: 65px; object-fit: contain; border-radius: 4px; background: #faf8f5; margin-bottom: 6px; }
+        .cabinet-shadow {
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            box-sizing: border-box;
+            background-color: transparent;
+            border-radius: 4px;
+        }
+        
+        .placed-cabinet {
+            position: absolute;
+            cursor: move;
+            z-index: 10;
+            user-select: none;
+            touch-action: none;
+            filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.12));
+            transition: outline 0.1s;
+            will-change: transform, left, top;
+            transform: translate3d(0, 0, 0);
+            -webkit-transform: translate3d(0, 0, 0);
+        }
+        
+        .placed-cabinet.selected {
+            outline: 3px solid #b58d6d;
+            outline-offset: 1px;
+            filter: drop-shadow(0px 6px 12px rgba(181,141,109,0.4));
+        }
 
-        .canvas-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
-        .canvas-scale-hint-top { color: #6e5643; font-size: 12px; margin-bottom: 6px; }
+        .thumb-40-40 { width: 50px; height: 50px; margin-bottom: 6px; }
+        .thumb-80-40 { width: 100px; height: 50px; margin-bottom: 6px; }
+        
+        .combo-thumb-box {
+            width: 100%;
+            height: 70px;
+            background-size: contain !important;
+            background-position: center center !important;
+            background-repeat: no-repeat !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 4px;
+            overflow: hidden;
+        }
+
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .canvas-scale-hint-top {
+            width: 240px;
+            text-align: center;
+            background: transparent;
+            color: #6e5643;
+            font-size: 12px;
+            font-weight: normal;
+            padding: 2px 0;
+            margin-bottom: 6px;
+            border: none;
+            letter-spacing: 0.3px;
+            z-index: 2;
+        }
 
         .grid-canvas {
-            width: 240px; height: 240px; background-color: #ffffff;
-            background-image: linear-gradient(to right, #ebdcd0 1px, transparent 1px), linear-gradient(to bottom, #ebdcd0 1px, transparent 1px);
-            background-size: 40px 40px; border: 3px solid #4a3c31; position: relative;
+            width: 240px;
+            height: 240px;
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(to right, #ebdcd0 1px, transparent 1px),
+                linear-gradient(to bottom, #ebdcd0 1px, transparent 1px);
+            background-size: 40px 40px;
+            border: 3px solid #4a3c31;
+            position: relative;
+            box-shadow: inset 0 4px 12px rgba(61,47,37,0.06);
+            touch-action: none;
+            overflow: visible;
         }
 
-        .placed-cabinet { position: absolute; cursor: move; z-index: 10; user-select: none; touch-action: none; background-size: cover; background-position: center; }
-        .placed-cabinet.selected { outline: 3px solid #ff7043; outline-offset: 1px; }
-
-        .control-row { display: flex; flex-direction: column; gap: 6px; width: 240px; margin-top: 10px; }
+        .control-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 240px;
+            margin-top: 10px;
+        }
+        
         .share-btn {
-            background: #b58d6d; border: none; color: white; border-radius: 6px; height: 38px;
-            font-size: 13px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 100%;
+            background: #b58d6d;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            height: 38px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: background 0.2s;
+            width: 100%;
         }
         .share-btn:hover { background: #967154; }
 
-        .btn-group-row { display: flex; width: 100%; gap: 6px; }
-        .icon-btn {
-            background: #faf8f5; border: 1px solid #ebdcd0; color: #4a3c31; border-radius: 6px;
-            flex: 1; height: 38px; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        .btn-group-row {
+            display: flex;
+            width: 100%;
+            gap: 6px;
         }
-        .icon-btn.delete-btn { background: #fdf2f2; border-color: #fbd5d5; color: #9b1c1c; }
-        .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .icon-btn {
+            background: #faf8f5;
+            border: 1px solid #ebdcd0;
+            color: #4a3c31;
+            border-radius: 6px;
+            flex: 1;
+            height: 38px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .icon-btn:hover { background: #ebdcd0; }
+
+        .icon-btn.delete-btn {
+            background: #fdf2f2;
+            border-color: #fbd5d5;
+            color: #9b1c1c;
+        }
+        .icon-btn.delete-btn:hover { background: #fde8e8; }
+        .icon-btn:disabled {
+            background: #f3f4f6 !important;
+            border-color: #e5e7eb !important;
+            color: #9ca3af !important;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
 
         .price-panel {
-            margin-top: 15px; width: 100%; max-width: 300px; background: #4a3c31; color: white;
-            padding: 15px; border-radius: 8px; display: flex; flex-direction: column; gap: 12px;
+            margin-top: 15px;
+            width: 100%;
+            max-width: 300px;
+            background: #4a3c31;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
         .summary-list {
-            font-size: 13px; border-bottom: 1px dashed #7a6555; padding-bottom: 8px;
-            display: flex; flex-direction: column; gap: 4px; color: #ebdcd0; max-height: 180px; overflow-y: auto;
+            font-size: 13px;
+            border-bottom: 1px dashed #7a6555;
+            padding-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            color: #ebdcd0;
+            max-height: 180px;
+            overflow-y: auto;
         }
 
-        .combo-invoice-block { background: rgba(255,255,255,0.06); padding: 8px; border-radius: 6px; border-left: 3px solid #b58d6d; }
-        .size-indicator-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ffab91; }
+        .combo-invoice-block {
+            background: rgba(255,255,255,0.06);
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            border-left: 3px solid #b58d6d;
+        }
+
+        .size-indicator-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #ffab91;
+            background: rgba(255,255,255,0.05);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border-left: 3px solid #ff7043;
+        }
+
         .total-row { display: flex; justify-content: space-between; align-items: center; }
         .total-price { font-size: 22px; font-weight: bold; color: #f5efe9; }
-        .shipping-notice { font-size: 11px; color: #ebdcd0; text-align: right; opacity: 0.85; }
+        
+        .shipping-notice {
+            font-size: 11px;
+            color: #ebdcd0;
+            text-align: right;
+            margin-top: -4px;
+            line-height: 1.4;
+            opacity: 0.85;
+        }
 
-        /* 🖼️ 彈出視窗（Modal）樣式 */
-        .modal-overlay {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; padding: 20px;
+        /* 專門為彈出完整設計圖設計的遮罩層樣式 */
+        .image-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 20px;
         }
         .modal-content {
-            background: white; padding: 20px; border-radius: 12px; max-width: 500px; width: 100%;
-            display: flex; flex-direction: column; align-items: center; gap: 15px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
         }
-        .modal-content img { max-width: 100%; max-height: 60vh; border: 1px solid #ebdcd0; border-radius: 6px; }
+        .modal-image-wrapper {
+            overflow-y: auto;
+            max-height: 70vh;
+            width: 100%;
+            text-align: center;
+        }
+        .modal-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .modal-hint {
+            font-size: 13px;
+            color: #6e5643;
+            font-weight: bold;
+            margin: 0;
+        }
         .close-modal-btn {
-            background: #4a3c31; color: white; border: none; padding: 10px 20px; border-radius: 6px;
-            font-weight: bold; cursor: pointer; width: 100%; font-size: 14px;
+            background: #4a3c31;
+            color: white;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
         }
+        .close-modal-btn:hover { background: #3d2f25; }
 
         @media (max-width: 600px) {
             .container { flex-direction: column; align-items: center; }
@@ -169,19 +405,18 @@
 </head>
 <body>
 
-    <h1>MODO 組合收納櫃模擬器</h1>
-    <p>💡 自由拖選配出你的理想風格，全面採用原廠高解析擬真圖資</p>
+    <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
+    <p>✨ V44.0：【體驗升級】儲存後直接於畫面呈現完整精緻設計圖，支援長按與右鍵儲存</p>
 
     <div class="container" id="mainCaptureArea">
-        <!-- 側邊選單 -->
         <div class="sidebar" id="sidebarArea">
             <div class="section-title">1. 目前選用的櫃體顏色</div>
             <div class="color-selector">
                 <button class="color-btn active" onclick="switchColor('chestnut', this)">
-                    <div class="color-dot" style="background: #723e20;"></div>赤栗棕
+                    <div class="color-dot" style="background: #874f31;"></div>赤栗棕
                 </button>
                 <button class="color-btn" onclick="switchColor('oak', this)">
-                    <div class="color-dot" style="background: #e3bc9a;"></div>原木色
+                    <div class="color-dot" style="background: #ecccaf;"></div>原木色
                 </button>
             </div>
 
@@ -199,65 +434,71 @@
             </div>
         </div>
 
-        <!-- 畫布與計價 -->
         <div class="canvas-area">
-            <div class="section-title">3. 您的設計畫布</div>
+            <div class="section-title">3. 您的設計畫布 (點選物件即可編輯)</div>
+            
             <div class="canvas-scale-hint-top">💡 網格提示：1 格 = 實際 40x40 cm</div>
             <div class="grid-canvas" id="canvas"></div>
 
             <div class="control-row" id="actionControlBlock">
                 <button class="share-btn" onclick="generateDesignImage()" id="shareBtn">💾 儲存設計並生成完整圖片</button>
                 <div class="btn-group-row">
-                    <button class="icon-btn" onclick="undoLastAction()">↩</button>
-                    <button class="icon-btn delete-btn" id="deleteSelectionBtn" onclick="deleteSelectedCabinet()" disabled>🗑️</button>
-                    <button class="icon-btn" onclick="clearCanvas()">↻</button>
+                    <button class="icon-btn" onclick="undoLastAction()" title="上一步">↩</button>
+                    <button class="icon-btn delete-btn" id="deleteSelectionBtn" onclick="deleteSelectedCabinet()" disabled title="刪除所選物件">🗑️</button>
+                    <button class="icon-btn" onclick="clearCanvas()" title="清空畫布">↻</button>
                 </div>
             </div>
 
             <div class="price-panel" id="invoicePanelBlock">
                 <div class="size-indicator-row">
-                    <span>📏</span><span id="dynamicSizeLabel">當前組合總尺寸：寬 0 cm × 高 0 cm</span>
+                    <span>📏</span>
+                    <span id="dynamicSizeLabel">當前組合總尺寸：寬 0 cm × 高 0 cm</span>
                 </div>
-                <div class="summary-list" id="summaryList"><div>尚未選購任何單元件</div></div>
+
+                <div class="summary-list" id="summaryList">
+                    <div>尚未選購任何單元件</div>
+                </div>
                 <div class="total-row">
                     <span style="font-size:12px; color:#d1c2b6;" id="priceLabel">總計金額：</span>
                     <span class="total-price" id="totalPrice">$ 0</span>
                 </div>
-                <div class="shipping-notice">⚠️ 偏遠地區運費另計、樓層費另計</div>
+                <div class="shipping-notice">
+                    ⚠️ 偏遠地區運費另計、樓層費另計
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 🖼️ 彈出圖片檢視視窗 -->
-    <div class="modal-overlay" id="imageModal">
+    <div id="imageModal" class="image-modal">
         <div class="modal-content">
-            <h3 style="margin:0; color:#3d2f25; font-size:16px;">🎉 設計圖已成功生成！</h3>
-            <p style="margin:0; font-size:13px; color:#8c7665;">💡 請【長按圖片】或【按右鍵】即可儲存發送給客服</p>
-            <img id="outputPreviewImage" src="" alt="設計預覽">
-            <button class="close-modal-btn" onclick="closeModal()">返回修改設計</button>
+            <p class="modal-hint">✨ 設計圖已成功生成！</p>
+            <p style="font-size: 12px; color: #8c7665; margin: -5px 0 5px 0;">手機請【長按圖片】、電腦請【點擊右鍵】即可儲存</p>
+            <div class="modal-image-wrapper">
+                <img id="generatedImage" src="" alt="設計出圖載入中...">
+            </div>
+            <button class="close-modal-btn" onclick="closeModal()">關閉返回畫布</button>
         </div>
     </div>
 
     <script>
-        // 🚀 全面採用 Imgur 支援跨域的高清圖床
         const imageLibrary = {
             chestnut: {
-                noDoor: 'https://i.imgur.com/w1iF70g.jpg',
-                slideDoor: 'https://i.imgur.com/Riz6kL1.jpg',
-                pressDoor: 'https://i.imgur.com/71jI6Xp.jpg',
-                drawers: 'https://i.imgur.com/8m5V3Wl.jpg',
-                doubleNoDoor: 'https://i.imgur.com/FwT0E0v.jpg',
-                doubleSlideDoor: 'https://i.imgur.com/vH97ZfL.jpg',
-                doubleDrawers: 'https://i.imgur.com/rN5V9Tj.jpg'
+                noDoor: 'https://i.postimg.cc/mkfgdhdC/chi-li-zong-dan-ge-wu-men.jpg',
+                slideDoor: 'https://i.postimg.cc/B61vc2CZ/chi-li-zong-dan-ge-la-men.jpg',
+                pressDoor: 'https://i.postimg.cc/nzQLYq1k/chi-li-zong-dan-ge-an-ya-men.jpg',
+                drawers: 'https://i.postimg.cc/mDFrN7Sj/chi-li-zong-dan-ge-an-ya-shuang-chou.jpg',
+                doubleNoDoor: 'https://i.postimg.cc/MH2psXs9/chi-li-zong-shuang-ge-wu-men.jpg',
+                doubleSlideDoor: 'https://i.postimg.cc/GtwmM9MD/chi-li-zong-shuang-ge-la-men.jpg',
+                doubleDrawers: 'https://i.postimg.cc/d3PVWDW4/chi-li-zong-shuang-ge-an-ya-shuang-chou.jpg'
             },
             oak: {
-                noDoor: 'https://i.imgur.com/z0jVnCg.jpg',
-                slideDoor: 'https://i.imgur.com/XFmsXbH.jpg',
-                pressDoor: 'https://i.imgur.com/xTzV29C.jpg',
-                drawers: 'https://i.imgur.com/3YpEvE5.jpg',
-                doubleNoDoor: 'https://i.imgur.com/8C8M66x.jpg',
-                doubleSlideDoor: 'https://i.imgur.com/tHgh4jG.jpg',
-                doubleDrawers: 'https://i.imgur.com/vN5B2F7.jpg'
+                noDoor: 'https://i.postimg.cc/GtFh6rNZ/yuan-mu-se-dan-ge-wu-men.jpg',
+                slideDoor: 'https://i.postimg.cc/L5K8yhyQ/yuan-mu-se-dan-ge-la-men.jpg',
+                pressDoor: 'https://i.postimg.cc/Y0KCXjXn/yuan-mu-se-dan-ge-an-ya-men.jpg',
+                drawers: 'https://i.postimg.cc/8cRPxD39/yuan-mu-se-dan-ge-an-ya-shuang-chou.jpg',
+                doubleNoDoor: 'https://i.postimg.cc/cCR4PZjp/yuan-mu-se-shuang-ge.jpg',
+                doubleSlideDoor: 'https://i.postimg.cc/sxYDbyqd/yuan-mu-se-shuang-ge-la-men.jpg',
+                doubleDrawers: 'https://i.postimg.cc/fycT1Zpb/yuan-mu-se-shuang-ge-an-ya-shuang-chou.jpg'
             }
         };
 
@@ -272,17 +513,28 @@
         ];
 
         const combosData = [
-            { name: '2x2 小宅收納櫃', id: 'combo1', lineArtImg: 'https://i.imgur.com/oI212r3.png', prices: { chestnut: 14780, oak: 17980 }, recipe: { 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }] },
-            { name: '1x4 直立收納櫃', id: 'combo2', lineArtImg: 'https://i.imgur.com/R4Hk0C3.png', prices: { chestnut: 14990, oak: 19960 }, recipe: { 'noDoor': 2, 'pressDoor': 2 }, layout: [{ key: 'noDoor', x: 0, y: 80 }, { key: 'pressDoor', x: 0, y: 120 }, { key: 'noDoor', x: 0, y: 160 }, { key: 'pressDoor', x: 0, y: 200 }] },
-            { name: '3x2 客臥收納櫃', id: 'combo3', lineArtImg: 'https://i.imgur.com/6jNqH4p.png', prices: { chestnut: 22990, oak: 27990 }, recipe: { 'slideDoor': 2, 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] },
+            { name: '2x2 小宅收納櫃', id: 'combo1', lineArtImg: 'https://i.postimg.cc/wTmL6H6F/1780656953608.png', prices: { chestnut: 14780, oak: 17980 }, recipe: { 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }] },
+            { name: '1x4 直立收納櫃', id: 'combo2', lineArtImg: 'https://i.postimg.cc/wTmL6H60/1780656967221.png', prices: { chestnut: 14990, oak: 19960 }, recipe: { 'noDoor': 2, 'pressDoor': 2 }, layout: [{ key: 'noDoor', x: 0, y: 80 }, { key: 'pressDoor', x: 0, y: 120 }, { key: 'noDoor', x: 0, y: 160 }, { key: 'pressDoor', x: 0, y: 200 }] },
+            { name: '3x2 客臥收納櫃', id: 'combo3', lineArtImg: 'https://i.postimg.cc/4N9VJZJ0/1780656986415.png', prices: { chestnut: 22990, oak: 27990 }, recipe: { 'slideDoor': 2, 'doubleSlideDoor': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] },
             { 
-                name: '階梯款 童趣收納櫃', id: 'combo4', lineArtImg: 'https://i.imgur.com/bKjE6W5.png', prices: { chestnut: 21990, oak: 27940 }, recipe: { 'noDoor': 4, 'slideDoor': 2 }, 
-                layout: [{ key: 'noDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 160 }, { key: 'slideDoor', x: 40, y: 200 }, { key: 'noDoor', x: 80, y: 120 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'noDoor', x: 80, y: 200 }] 
+                name: '階梯款 童趣收納櫃', 
+                id: 'combo4', 
+                lineArtImg: 'https://i.postimg.cc/c4nwsZsk/1780657000286.png', 
+                prices: { chestnut: 21990, oak: 27940 }, 
+                recipe: { 'noDoor': 4, 'slideDoor': 2 }, 
+                layout: [
+                    { key: 'noDoor', x: 0, y: 200 },       
+                    { key: 'noDoor', x: 40, y: 160 },     
+                    { key: 'slideDoor', x: 40, y: 200 },  
+                    { key: 'noDoor', x: 80, y: 120 },     
+                    { key: 'slideDoor', x: 80, y: 160 },  
+                    { key: 'noDoor', x: 80, y: 200 }      
+                ] 
             },
-            { name: '2x3 臥室五斗櫃', id: 'combo5', lineArtImg: 'https://i.imgur.com/n14SshM.png', prices: { chestnut: 23970, oak: 28990 }, recipe: { 'doubleSlideDoor': 1, 'doubleDrawers': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'doubleDrawers', x: 0, y: 160 }, { key: 'doubleDrawers', x: 0, y: 200 }] },
-            { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.imgur.com/I8f0rLw.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'pressDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'doubleDrawers', x: 80, y: 200 }, { key: 'noDoor', x: 160, y: 200 }, { key: 'pressDoor', x: 200, y: 200 }] },
-            { name: '4x2 客餐收納櫃', id: 'combo7', lineArtImg: 'https://i.imgur.com/uRovb1p.png', prices: { chestnut: 29560, oak: 36990 }, recipe: { 'doubleSlideDoor': 4 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 80, y: 200 }] },
-            { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.imgur.com/5V4N7Fv.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
+            { name: '2x3 臥室五斗櫃', id: 'combo5', lineArtImg: 'https://i.postimg.cc/PrwYtht3/1780657009329.png', prices: { chestnut: 23970, oak: 28990 }, recipe: { 'doubleSlideDoor': 1, 'doubleDrawers': 2 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'doubleDrawers', x: 0, y: 160 }, { key: 'doubleDrawers', x: 0, y: 200 }] },
+            { name: '6x1 電視收納櫃', id: 'combo6', lineArtImg: 'https://i.postimg.cc/bNtkz8zB/1780657026650.png', prices: { chestnut: 23650, oak: 29990 }, recipe: { 'noDoor': 2, 'pressDoor': 2, 'doubleDrawers': 1 }, layout: [{ key: 'pressDoor', x: 0, y: 200 }, { key: 'noDoor', x: 40, y: 200 }, { key: 'doubleDrawers', x: 80, y: 200 }, { key: 'noDoor', x: 160, y: 200 }, { key: 'pressDoor', x: 200, y: 200 }] },
+            { name: '4x2 客餐收納櫃', id: 'combo7', lineArtImg: 'https://i.postimg.cc/4xRtyMd1/1780657033975.png', prices: { chestnut: 29560, oak: 36990 }, recipe: { 'doubleSlideDoor': 4 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'doubleSlideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'doubleSlideDoor', x: 80, y: 200 }] },
+            { name: '3x3 萬用收納櫃', id: 'combo8', lineArtImg: 'https://i.postimg.cc/1316XTtr/1780657045818.png', prices: { chestnut: 34990, oak: 42990 }, recipe: { 'slideDoor': 3, 'doubleSlideDoor': 3 }, layout: [{ key: 'doubleSlideDoor', x: 0, y: 120 }, { key: 'slideDoor', x: 80, y: 120 }, { key: 'doubleSlideDoor', x: 0, y: 160 }, { key: 'slideDoor', x: 80, y: 160 }, { key: 'doubleSlideDoor', x: 0, y: 200 }, { key: 'slideDoor', x: 80, y: 200 }] }
         ];
 
         const canvas = document.getElementById('canvas');
@@ -292,40 +544,58 @@
         const comboGrid = document.getElementById('comboGrid');
         const deleteBtn = document.getElementById('deleteSelectionBtn');
         const dynamicSizeLabel = document.getElementById('dynamicSizeLabel');
+        const priceLabelEl = document.getElementById('priceLabel');
         
         let currentColor = 'chestnut'; 
         let placedCabinets = []; 
         let historyStack = [];
         let selectedCabinetId = null; 
 
-        canvas.addEventListener('click', (e) => { if (e.target === canvas) clearSelection(); });
+        const PERSPECTIVE_OVERLAP = 4;
+
+        canvas.addEventListener('click', (e) => {
+            if (e.target === canvas) {
+                clearSelection();
+            }
+        });
 
         function saveHistorySnapshot() {
-            historyStack.push({ placedCabinets: JSON.parse(JSON.stringify(placedCabinets)), selectedCabinetId });
+            const snapshot = {
+                placedCabinets: JSON.parse(JSON.stringify(placedCabinets)),
+                selectedCabinetId: selectedCabinetId
+            };
+            historyStack.push(snapshot);
             if (historyStack.length > 50) historyStack.shift();
         }
 
         function undoLastAction() {
-            if (historyStack.length === 0) return;
+            if (historyStack.length === 0) {
+                alert("已回到最初始狀態囉！");
+                return;
+            }
             const prevState = historyStack.pop();
-            canvas.querySelectorAll('.placed-cabinet').forEach(c => c.remove());
+            const cabs = canvas.querySelectorAll('.placed-cabinet');
+            cabs.forEach(c => c.remove());
+
             placedCabinets = prevState.placedCabinets;
             selectedCabinetId = prevState.selectedCabinetId;
-            placedCabinets.forEach(c => createCabinetDOM(c));
-            if (selectedCabinetId) highlightCabinet(selectedCabinetId); else clearSelection();
+            placedCabinets.forEach(c => { createCabinetDOM(c); });
+
+            if (selectedCabinetId) { highlightCabinet(selectedCabinetId); } else { clearSelection(); }
             updateInvoice();
+            reorderAllZIndex();
         }
 
         function switchTab(tabId, btn) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            btn.classList.add('active'); document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
         }
 
         function renderMenu() {
             componentGrid.innerHTML = '';
             productsData.forEach(p => {
-                const imgUrl = imageLibrary[currentColor][p.key];
                 const price = p.prices[currentColor];
                 const box = document.createElement('div');
                 box.className = 'component-box';
@@ -336,9 +606,9 @@
                     triggerCreate(p.w, p.h, price, p.name, currentColor, p.key, bestPos.x, bestPos.y, null, null, true);
                 };
                 box.innerHTML = `
-                    <img src="${imgUrl}" class="${p.shape}" crossOrigin="anonymous">
-                    <span style="font-size:11px; font-weight:bold;">${p.name}</span>
-                    <span style="color:#874f31; font-size:11px; font-weight:bold;">$${price.toLocaleString()}</span>
+                    <div class="cabinet-shadow ${p.shape}" style="background-image: url('${imageLibrary[currentColor][p.key]}');"></div>
+                    <span style="font-size:12px; font-weight:bold;">${p.name}</span>
+                    <span style="color:#874f31; font-size:12px; font-weight:bold; margin-top:4px;">$${price.toLocaleString()}</span>
                 `;
                 componentGrid.appendChild(box);
             });
@@ -350,9 +620,9 @@
                 box.className = 'component-box';
                 box.onclick = () => loadCombo(c);
                 box.innerHTML = `
-                    <img src="${c.lineArtImg}" class="combo-img-thumb" crossOrigin="anonymous">
-                    <span style="font-size:11px; font-weight:bold;">${c.name}</span>
-                    <span style="color:#b58d6d; font-size:11px; font-weight:bold;">特惠 $${comboPrice.toLocaleString()}</span>
+                    <div class="combo-thumb-box" style="background-image: url('${c.lineArtImg}');"></div>
+                    <span style="font-size:12px; font-weight:bold;">${c.name}</span>
+                    <span style="color:#b58d6d; font-size:12px; font-weight:bold; margin-top:4px;">特惠 $${comboPrice.toLocaleString()}</span>
                 `;
                 comboGrid.appendChild(box);
             });
@@ -363,16 +633,6 @@
             document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             renderMenu();
-            
-            placedCabinets.forEach(c => {
-                c.colorKey = color;
-                c.colorName = color === 'chestnut' ? '赤栗棕' : '原木色';
-                const el = document.getElementById(c.id);
-                if (el) {
-                    el.style.backgroundImage = `url('${imageLibrary[color][c.key]}')`;
-                }
-            });
-            updateInvoice();
         }
 
         function findGlobalEmptySpace(w, h) {
@@ -403,10 +663,11 @@
                     for (let item of combo.layout) {
                         const prod = productsData.find(p => p.key === item.key);
                         if (!prod) continue;
-                        let targetX = item.x + testXOffset; let targetY = item.y + testYOffset;
+                        let targetX = item.x + testXOffset;
+                        let targetY = item.y + testYOffset;
                         if (targetX < 0 || targetX + prod.w > 240 || targetY < 0 || targetY + prod.h > 240) { outOfBounds = true; break; }
                         for (let c of placedCabinets) {
-                            if (targetX < c.x + c.w && targetX + prod.w > c.x && targetY < c.y + c.h && targetY + h > c.y) { comboOverlap = true; break; }
+                            if (targetX < c.x + c.w && targetX + prod.w > c.x && targetY < c.y + c.h && targetY + prod.h > c.y) { comboOverlap = true; break; }
                         }
                         if (comboOverlap) break;
                     }
@@ -426,31 +687,32 @@
                 }
             });
             updateInvoice();
+            reorderAllZIndex();
         }
 
         function triggerCreate(w, h, price, name, cabinetColor, key, initX = 0, initY = 200, comboInstanceId = null, comboTemplateId = null, autoInvoice = true) {
             const id = 'cab_' + Date.now() + Math.floor(Math.random()*1000);
             const colorName = cabinetColor === 'chestnut' ? '赤栗棕' : '原木色';
+            let cleanInstanceId = (comboInstanceId === 'none' || comboInstanceId === '' || !comboInstanceId) ? null : comboInstanceId;
+            let cleanTemplateId = (comboTemplateId === 'none' || comboTemplateId === '' || !comboTemplateId) ? null : comboTemplateId;
 
-            const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId, comboTemplateId };
+            const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId: cleanInstanceId, comboTemplateId: cleanTemplateId };
             placedCabinets.push(cabinetData);
             createCabinetDOM(cabinetData);
             highlightCabinet(id);
 
-            if (autoInvoice) updateInvoice();
+            if (autoInvoice) { updateInvoice(); reorderAllZIndex(); }
         }
 
         function createCabinetDOM(c) {
             const el = document.createElement('div');
-            el.className = 'placed-cabinet';
+            el.className = `cabinet-shadow placed-cabinet`;
             el.id = c.id;
             el.style.width = c.w + 'px';
-            el.style.height = c.h + 'px';
-            el.style.left = c.x + 'px';
-            el.style.top = c.y + 'px';
+            el.style.height = (c.h + PERSPECTIVE_OVERLAP) + 'px';
             el.style.backgroundImage = `url('${imageLibrary[c.colorKey][c.key]}')`;
-            
-            el.setAttribute('crossOrigin', 'anonymous');
+            el.style.left = c.x + 'px';
+            el.style.top = (c.y + c.h - (c.h + PERSPECTIVE_OVERLAP)) + 'px';
             el.addEventListener('click', (e) => { e.stopPropagation(); highlightCabinet(c.id); });
             el.addEventListener('mousedown', startDrag);
             el.addEventListener('touchstart', startDrag, {passive: false});
@@ -478,17 +740,18 @@
             if (index !== -1) {
                 const instanceId = placedCabinets[index].comboInstanceId;
                 placedCabinets.splice(index, 1);
-                const el = document.getElementById(id); if (el) el.remove();
+                const el = document.getElementById(id);
+                if (el) el.remove();
                 if (instanceId) {
                     placedCabinets.forEach(c => { if (c.comboInstanceId === instanceId) { c.comboInstanceId = null; c.comboTemplateId = null; } });
                 }
-                clearSelection(); updateInvoice();
+                clearSelection(); updateInvoice(); reorderAllZIndex();
             }
         }
 
         function clearCanvas() { saveHistorySnapshot(); canvas.querySelectorAll('.placed-cabinet').forEach(c => c.remove()); placedCabinets = []; clearSelection(); updateInvoice(); }
 
-        let activeElement = null, offsetX = 0, offsetY = 0;
+        let activeElement = null, offsetX = 0, offsetY = 0, ticking = false;
 
         function startDrag(e) {
             activeElement = e.target.closest('.placed-cabinet'); if (!activeElement) return;
@@ -506,146 +769,201 @@
             if (!activeElement) return; if (e.cancelable) e.preventDefault();
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            const canvasRect = canvas.getBoundingClientRect();
-            let x = clientX - canvasRect.left - offsetX; let y = clientY - canvasRect.top - offsetY;
-            x = Math.max(0, Math.min(x, canvasRect.width - activeElement.offsetWidth));
-            y = Math.max(0, Math.min(y, canvasRect.height - activeElement.offsetHeight));
-            activeElement.style.left = x + 'px'; activeElement.style.top = y + 'px';
+            if (!ticking) {
+                window.requestAnimationFrame(() => {
+                    if (!activeElement) { ticking = false; return; }
+                    const canvasRect = canvas.getBoundingClientRect();
+                    let x = clientX - canvasRect.left - offsetX; let y = clientY - canvasRect.top - offsetY;
+                    x = Math.max(0, Math.min(x, canvasRect.width - activeElement.offsetWidth));
+                    y = Math.max(-PERSPECTIVE_OVERLAP, Math.min(y, canvasRect.height - activeElement.offsetHeight));
+                    activeElement.style.left = x + 'px'; activeElement.style.top = y + 'px'; ticking = false;
+                });
+                ticking = true;
+            }
         }
 
         function endDrag(e) {
             if (!activeElement) return;
             let x = parseInt(activeElement.style.left), y = parseInt(activeElement.style.top);
-            let snappedX = Math.round(x / 40) * 40; let snappedY = Math.round(y / 40) * 40;
+            let snappedBottom = Math.round((y + activeElement.offsetHeight) / 40) * 40;
+            snappedBottom = Math.max(40, Math.min(snappedBottom, 240));
+            let snappedX = Math.round(x / 40) * 40;
             const id = activeElement.id, info = placedCabinets.find(c => c.id === id);
+            let logicalY = snappedBottom - info.h;
 
             let isOverlap = false;
             for (let c of placedCabinets) {
                 if (c.id === id) continue;
-                if (snappedX < c.x + c.w && snappedX + info.w > c.x && snappedY < c.y + c.h && snappedY + info.h > c.y) { isOverlap = true; break; }
+                if (snappedX < c.x + c.w && snappedX + info.w > c.x && logicalY < c.y + c.h && logicalY + info.h > c.y) { isOverlap = true; break; }
             }
             if (isOverlap) {
-                activeElement.style.left = info.x + 'px'; activeElement.style.top = info.y + 'px'; historyStack.pop();
+                activeElement.style.left = info.x + 'px'; activeElement.style.top = (info.y + info.h - activeElement.offsetHeight) + 'px'; historyStack.pop();
             } else {
-                if (info.x === snappedX && info.y === snappedY) historyStack.pop(); else { info.x = snappedX; info.y = snappedY; }
-                activeElement.style.left = snappedX + 'px'; activeElement.style.top = snappedY + 'px';
+                info.x = snappedX; info.y = logicalY;
+                activeElement.style.left = snappedX + 'px'; activeElement.style.top = (logicalY + info.h - activeElement.offsetHeight) + 'px';
+                updateInvoice(); reorderAllZIndex();
             }
+            activeElement = null;
             document.removeEventListener('mousemove', drag); document.removeEventListener('mouseup', endDrag);
             document.removeEventListener('touchmove', drag); document.removeEventListener('touchend', endDrag);
-            activeElement.style.zIndex = '10'; activeElement = null; updateInvoice();
+        }
+
+        function reorderAllZIndex() {
+            const sorted = [...placedCabinets].sort((a,b) => { if(a.y !== b.y) return a.y - b.y; return a.x - b.x; });
+            sorted.forEach((c, idx) => { const el = document.getElementById(c.id); if(el && el !== activeElement) el.style.zIndex = 10 + idx; });
         }
 
         function updateInvoice() {
-            let total = 0; summaryListEl.innerHTML = ''; 
-            if (placedCabinets.length === 0) { dynamicSizeLabel.innerText = "當前組合總尺寸：寬 0 cm × 高 0 cm"; totalPriceEl.innerText = `$ 0`; return; }
+            if (placedCabinets.length === 0) {
+                summaryListEl.innerHTML = '<div>尚未選購任何單元件</div>';
+                totalPriceEl.innerText = '$ 0';
+                dynamicSizeLabel.innerText = '當前組合總尺寸：寬 0 cm × 高 0 cm';
+                priceLabelEl.innerText = '總計金額：';
+                return;
+            }
+
             let minX = 240, maxX = 0, minY = 240, maxY = 0;
             placedCabinets.forEach(c => {
-                if (c.x < minX) minX = c.x; if (c.x + c.w > maxX) maxX = c.x + c.w;
-                if (c.y < minY) minY = c.y; if (c.y + c.h > maxY) maxY = c.y + c.h;
+                if(c.x < minX) minX = c.x; if((c.x + c.w) > maxX) maxX = c.x + c.w;
+                if(c.y < minY) minY = c.y; if((c.y + c.h) > maxY) maxY = c.y + c.h;
             });
-            dynamicSizeLabel.innerHTML = `當前組合總尺寸：寬 <strong>${maxX - minX}</strong> cm × 高 <strong>${maxY - minY}</strong> cm`;
+            let totalW_cm = maxX - minX; let totalH_cm = maxY - minY;
+            dynamicSizeLabel.innerText = `當前組合總尺寸：寬 ${totalW_cm} cm × 高 ${totalH_cm} cm`;
 
-            let comboGroups = {};
+            let combosInCanvas = {};
+            let standaloneCabinets = [];
+
             placedCabinets.forEach(c => {
                 if (c.comboInstanceId) {
-                    if (!comboGroups[c.comboInstanceId]) { comboGroups[c.comboInstanceId] = { templateId: c.comboTemplateId, colorKey: c.colorKey, cabinets: [] }; }
-                    comboGroups[c.comboInstanceId].cabinets.push(c);
+                    if (!combosInCanvas[c.comboInstanceId]) {
+                        const originalComboObj = combosData.find(item => item.id === c.comboTemplateId);
+                        combosInCanvas[c.comboInstanceId] = {
+                            name: originalComboObj ? originalComboObj.name : '未知推薦組合',
+                            templateId: c.comboTemplateId,
+                            partsCount: 0,
+                            expectedCount: originalComboObj ? originalComboObj.layout.length : 999,
+                            items: []
+                        };
+                    }
+                    combosInCanvas[c.comboInstanceId].partsCount++;
+                    combosInCanvas[c.comboInstanceId].items.push(c);
+                } else {
+                    standaloneCabinets.push(c);
                 }
             });
 
-            let verifiedComboInstances = new Set(), comboDisplayCounts = {};
-            for (let instId in comboGroups) {
-                const group = comboGroups[instId], template = combosData.find(c => c.id === group.templateId);
-                if (template) {
-                    let requiredTotal = 0; for (let rKey in template.recipe) { requiredTotal += template.recipe[rKey]; }
-                    if (group.cabinets.length === requiredTotal) {
-                        verifiedComboInstances.add(instId);
-                        const displayKey = `${group.templateId}_${group.colorKey}`;
-                        if (!comboDisplayCounts[displayKey]) { comboDisplayCounts[displayKey] = { template, colorKey: group.colorKey, count: 0 }; }
-                        comboDisplayCounts[displayKey].count++;
-                        total += (template.prices[group.colorKey] || 0);
-                    }
+            let finalSummaryHTML = '';
+            let finalGrandTotal = 0;
+            let isComboDiscountApplied = false;
+
+            for (let instanceId in combosInCanvas) {
+                const cb = combosInCanvas[instanceId];
+                if (cb.partsCount === cb.expectedCount) {
+                    const originalComboObj = combosData.find(item => item.id === cb.templateId);
+                    const comboPrice = originalComboObj ? originalComboObj.prices[currentColor] : 0;
+                    finalGrandTotal += comboPrice;
+                    isComboDiscountApplied = true;
+                    finalSummaryHTML += `
+                        <div class="combo-invoice-block">
+                            <strong style="color:#fff;">🎁 ${cb.name} (${currentColor==='chestnut'?'赤栗棕':'原木色'})</strong>
+                            <div style="font-size:11px; color:#ffab91; margin-top:2px;">含全套組件 • 已享優惠價：$${comboPrice.toLocaleString()}</div>
+                        </div>
+                    `;
+                } else {
+                    cb.items.forEach(c => { standaloneCabinets.push(c); });
                 }
             }
 
-            for (let dKey in comboDisplayCounts) {
-                const item = comboDisplayCounts[dKey], colorText = item.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
-                const comboBlock = document.createElement('div'); comboBlock.className = 'combo-invoice-block';
-                comboBlock.innerHTML = `
-                    <div style="color: #fff; font-weight: bold; font-size:13px;">🎁 組合款：${item.template.name} (${colorText}) x ${item.count}</div>
-                `;
-                summaryListEl.appendChild(comboBlock);
-            }
-
-            let standaloneCabinets = placedCabinets.filter(c => !c.comboInstanceId || !verifiedComboInstances.has(c.comboInstanceId));
             if (standaloneCabinets.length > 0) {
-                let standaloneCounts = {}; standaloneCabinets.forEach(c => { const k = `${c.key}_${c.colorKey}`; standaloneCounts[k] = (standaloneCounts[k] || 0) + 1; });
-                for (let kKey in standaloneCounts) {
-                    const parts = kKey.split('_'), prod = productsData.find(p => p.key === parts[0]);
-                    if (prod) {
-                        total += ((prod.prices[parts[1]] || 0) * standaloneCounts[kKey]);
-                        const div = document.createElement('div'); div.style.display = 'flex'; div.style.justifyContent = 'space-between'; div.style.fontSize = '12px';
-                        div.innerHTML = `<span>🧱 ${prod.name} (${parts[1] === 'chestnut' ? '赤栗棕' : '原木色'})</span> <span>x ${standaloneCounts[kKey]}</span>`;
-                        summaryListEl.appendChild(div);
-                    }
+                let counts = {};
+                standaloneCabinets.forEach(c => {
+                    const key = `${c.name} (${c.colorName})`;
+                    if (!counts[key]) counts[key] = { qty: 0, subtotal: 0 };
+                    counts[key].qty++;
+                    counts[key].subtotal += c.price;
+                });
+                for (let k in counts) {
+                    finalGrandTotal += counts[k].subtotal;
+                    finalSummaryHTML += `<div style="display:flex; justify-content:space-between;"><span>${k} × ${counts[k].qty}</span><span>$${counts[k].subtotal.toLocaleString()}</span></div>`;
                 }
             }
-            totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
+
+            summaryListEl.innerHTML = finalSummaryHTML;
+            totalPriceEl.innerText = `$ ${finalGrandTotal.toLocaleString()}`;
+            priceLabelEl.innerText = isComboDiscountApplied ? '超早鳥特別特惠總價：' : '總計金額：';
         }
 
-        // 🖼️ 核心改良：採用彈出圖片視窗，完美相容各端 LINE 與電腦版
+        // 修改後的設計圖生成函數：不再自動下載，改為直接在彈出遮罩呈現完整圖片
         function generateDesignImage() {
-            if (placedCabinets.length === 0) return;
-            clearSelection();
+            clearSelection(); // 截圖前清除高亮框線
 
-            const btn = document.getElementById('shareBtn');
-            btn.innerText = "⚡ 正在生成出貨清單圖檔..."; btn.disabled = true;
-
-            const captureArea = document.getElementById('mainCaptureArea');
-            const summaryList = document.getElementById('summaryList');
+            const mainArea = document.getElementById('mainCaptureArea');
             const sidebar = document.getElementById('sidebarArea');
-            const actionRow = document.getElementById('actionControlBlock');
+            const summaryList = document.getElementById('summaryList');
+            const actionBlock = document.getElementById('actionControlBlock');
+            const invoiceBlock = document.getElementById('invoicePanelBlock');
+            const shareBtn = document.getElementById('shareBtn');
 
-            const origMaxHeight = summaryList.style.maxHeight;
-            const origOverflowY = summaryList.style.overflowY;
+            // 1. 為了截圖完美展開，動態撐開容器
+            const prevSidebarStyle = sidebar.style.cssText;
+            const prevSummaryStyle = summaryList.style.cssText;
+            const prevInvoiceStyle = invoiceBlock.style.cssText;
 
+            sidebar.style.maxHeight = 'none';
+            sidebar.style.overflowY = 'visible';
             summaryList.style.maxHeight = 'none';
             summaryList.style.overflowY = 'visible';
-            sidebar.style.display = 'none';
-            actionRow.style.display = 'none';
+            invoiceBlock.style.maxWidth = '300px';
 
-            setTimeout(() => {
-                html2canvas(captureArea, {
-                    scale: 2,
-                    backgroundColor: '#ffffff',
-                    useCORS: true, 
-                    allowTaint: true,
-                    logging: false
-                }).then(canvasObj => {
-                    summaryList.style.maxHeight = origMaxHeight;
-                    summaryList.style.overflowY = origOverflowY;
-                    sidebar.style.display = 'flex';
-                    actionRow.style.display = 'flex';
-                    btn.innerText = "💾 儲存設計並生成完整圖片"; btn.disabled = false;
+            actionBlock.style.display = 'none';
+            shareBtn.style.display = 'none';
 
-                    // 轉換為 Base64 圖片並塞入彈出視窗
-                    const imageURI = canvasObj.toDataURL("image/png");
-                    document.getElementById('outputPreviewImage').src = imageURI;
-                    document.getElementById('imageModal').style.display = 'flex';
-                }).catch(err => {
-                    summaryList.style.maxHeight = origMaxHeight; summaryList.style.overflowY = origOverflowY;
-                    sidebar.style.display = 'flex'; actionRow.style.display = 'flex';
-                    btn.innerText = "💾 儲存設計並生成完整圖片"; btn.disabled = false;
-                    alert("產生圖片失敗，請直接使用手機或電腦截圖功能留存畫面喔！");
-                });
-            }, 300);
+            const opts = {
+                useCORS: true,
+                allowTaint: false,
+                backgroundColor: '#ffffff',
+                scale: 2, 
+                logging: false,
+                width: mainArea.offsetWidth,
+                height: mainArea.offsetHeight
+            };
+
+            // 2. 開始執行 html2canvas 截圖
+            html2canvas(mainArea, opts).then(canvasObj => {
+                const dataUrl = canvasObj.toDataURL('image/jpeg', 0.9);
+
+                // 3. 將圖片塞入彈出遮罩層，並顯示給使用者看
+                const modal = document.getElementById('imageModal');
+                const modalImg = document.getElementById('generatedImage');
+                
+                modalImg.src = dataUrl;
+                modal.style.display = 'flex'; // 顯示遮罩
+
+                // 4. 恢復原網頁的操作界面樣式
+                sidebar.style.cssText = prevSidebarStyle;
+                summaryList.style.cssText = prevSummaryStyle;
+                invoiceBlock.style.cssText = prevInvoiceStyle;
+                actionBlock.style.display = 'flex';
+                shareBtn.style.display = 'flex';
+            }).catch(err => {
+                console.error("出圖失敗", err);
+                alert("圖片生成失敗，請再試一次。");
+                
+                // 發生錯誤也確保介面恢復原狀
+                sidebar.style.cssText = prevSidebarStyle;
+                summaryList.style.cssText = prevSummaryStyle;
+                invoiceBlock.style.cssText = prevInvoiceStyle;
+                actionBlock.style.display = 'flex';
+                shareBtn.style.display = 'flex';
+            });
         }
 
+        // 關閉圖片彈出層的函數
         function closeModal() {
             document.getElementById('imageModal').style.display = 'none';
         }
 
-        renderMenu();
+        window.onload = () => { renderMenu(); updateInvoice(); };
     </script>
 </body>
 </html>
