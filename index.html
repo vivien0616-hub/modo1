@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.4</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.5</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -350,20 +350,20 @@
             z-index: 99999; background: transparent; touch-action: none; pointer-events: auto;
         }
 
-        /* 📥【新增：精緻彈出視窗（Modal）樣式】 */
+        /* 📥【精緻彈出視窗（Modal）樣式】 */
         .image-modal-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100vw;
             height: 100vh;
-            background-color: rgba(0, 0, 0, 0.75); /* 滿版半透明黑色背景 */
+            background-color: rgba(0, 0, 0, 0.75);
             z-index: 100000;
-            display: none; /* 預設隱藏 */
+            display: none;
             justify-content: center;
             align-items: center;
             padding: 20px;
-            backdrop-filter: blur(4px); /* 輕微背景模糊，更有質感 */
+            backdrop-filter: blur(4px);
             animation: fadeIn 0.3s ease;
         }
         
@@ -371,7 +371,7 @@
             background: #ffffff;
             max-width: 380px;
             width: 100%;
-            border-radius: 16px; /* 精緻圓角白色圖底 */
+            border-radius: 16px;
             padding: 20px;
             box-shadow: 0 20px 50px rgba(0,0,0,0.3);
             display: flex;
@@ -382,9 +382,12 @@
             animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
+        /* 為了讓 3 倍超高清圖在彈出視窗內完美貼合，用 CSS 限制其顯示尺寸 */
         .image-modal-content img {
             width: 100%;
             height: auto;
+            max-height: 60vh;
+            object-fit: contain;
             border: 2px solid #4a3c31;
             border-radius: 8px;
             background: #f5efe9;
@@ -424,52 +427,23 @@
             to { transform: scale(1); opacity: 1; }
         }
 
-        /* 📱【RWD 手機版響應式全面重構】當螢幕寬度小於或等於 768px 時觸發 */
         @media screen and (max-width: 768px) {
-            body {
-                padding: 10px;
-            }
-            h1 {
-                font-size: 18px;
-            }
-            .container {
-                flex-direction: column; /* 讓原本併排的手機版改成由上而下的「單一整頁」 */
-                padding: 12px;
-                gap: 20px;
-            }
-            .sidebar {
-                max-height: none; /* 解除選單高度限制，讓它完整在頁面上半部展開 */
-                padding-right: 0;
-            }
-            .component-grid {
-                grid-template-columns: 1fr 1fr; /* 維持雙排商品按鈕，但在手機上有充裕空間 */
-                gap: 8px;
-            }
-            .component-box {
-                min-height: 140px;
-                padding: 10px 5px;
-            }
-            .canvas-area {
-                width: 100%;
-                align-items: center;
-                border-top: 2px dashed #ebdcd0; /* 視覺上加上分隔線 */
-                padding-top: 20px;
-                margin-top: 10px;
-            }
-            .price-panel {
-                max-width: 100%; /* 計算面板也自動撐滿手機螢幕 */
-            }
-            .image-modal-content {
-                max-width: 92vw; /* 手機上視窗寬度自適應 */
-                padding: 15px;
-            }
+            body { padding: 10px; }
+            h1 { font-size: 18px; }
+            .container { flex-direction: column; padding: 12px; gap: 20px; }
+            .sidebar { max-height: none; padding-right: 0; }
+            .component-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .component-box { min-height: 140px; padding: 10px 5px; }
+            .canvas-area { width: 100%; align-items: center; border-top: 2px dashed #ebdcd0; padding-top: 20px; margin-top: 10px; }
+            .price-panel { max-width: 100%; }
+            .image-modal-content { max-width: 92vw; padding: 15px; }
         }
     </style>
 </head>
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V36.4：整合高解析設計圖彈出遮罩（Modal）與跨平台另存優化</p>
+    <p>✨ V36.5：3倍超取樣高清 Retina 設計圖下載優化版</p>
 
     <div class="container">
         <div class="sidebar">
@@ -1108,34 +1082,44 @@
             dynamicSizeLabel.innerText = `當前組合總尺寸：寬 ${totalW_cm} cm × 高 ${totalH_cm} cm`;
         }
 
-        /* 💾【重構：高畫質 Canvas 設計圖匯出，並渲染至彈出遮罩 Modal 容器中】 */
+        /* 💾【💾 V36.5 完美高清重構：3倍高清超取樣畫布設計圖生成】 */
         function generateDesignImage() {
             clearSelection();
 
-            // 提昇輸出畫質：採用寬 360 x 高 680 的原始畫布數據比例（維持完美高清晰度輸出）
-            const canvasWidth = 360;
-            const canvasHeight = 680;
+            // 1. 定義網頁顯示與排版的基礎規格
+            const baseWidth = 360;
+            const baseHeight = 680;
+            
+            // 2. 將實際渲染像素放大 3 倍（輸出實體尺寸變為 1080 x 2040）
+            const scaleFactor = 3;
+            const canvasWidth = baseWidth * scaleFactor;
+            const canvasHeight = baseHeight * scaleFactor;
+            
             const ctx = document.createElement('canvas').getContext('2d');
             ctx.canvas.width = canvasWidth;
             ctx.canvas.height = canvasHeight;
 
+            // 3. 全域進行 3 倍縮放，這可讓我們在下方繪製時，依然能直接套用原來的 360x680 座標計算，不需打掉重寫
+            ctx.scale(scaleFactor, scaleFactor);
+
+            // ------------------ 以下繪製邏輯皆自動享受 3 倍清晰度 (Super-sampling) ------------------
             ctx.fillStyle = '#f5efe9';
-            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+            ctx.fillRect(0, 0, baseWidth, baseHeight);
 
             ctx.fillStyle = '#3d2f25';
             ctx.font = 'bold 16px "Helvetica Neue", Arial, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('MR. LIVING MODO 組合收納櫃設計圖', canvasWidth / 2, 35);
+            ctx.fillText('MR. LIVING MODO 組合收納櫃設計圖', baseWidth / 2, 35);
             
             ctx.fillStyle = '#8c7665';
             ctx.font = '11px "Helvetica Neue", Arial, sans-serif';
-            ctx.fillText('✨ V36.4：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
+            ctx.fillText('✨ V36.5：高清視網膜配置清單明細', baseWidth / 2, 55);
 
             ctx.strokeStyle = '#ebdcd0';
             ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(20, 70); ctx.lineTo(canvasWidth - 20, 70); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(20, 70); ctx.lineTo(baseWidth - 20, 70); ctx.stroke();
 
-            const startX = (canvasWidth - 240) / 2; 
+            const startX = (baseWidth - 240) / 2; 
             const startY = 85;
             
             ctx.fillStyle = '#ffffff';
@@ -1186,7 +1170,7 @@
 
                 const infoStartY = 345;
                 ctx.fillStyle = 'rgba(74, 60, 49, 0.05)';
-                ctx.fillRect(20, infoStartY, canvasWidth - 40, 32);
+                ctx.fillRect(20, infoStartY, baseWidth - 40, 32);
                 ctx.strokeStyle = '#ff7043';
                 ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(20, infoStartY); ctx.lineTo(20, infoStartY + 32); ctx.stroke();
@@ -1199,7 +1183,7 @@
                 const panelY = 395;
                 ctx.fillStyle = '#4a3c31';
                 ctx.beginPath();
-                ctx.roundRect ? ctx.roundRect(20, panelY, canvasWidth - 40, 230, 8) : ctx.rect(20, panelY, canvasWidth - 40, 230);
+                ctx.roundRect ? ctx.roundRect(20, panelY, baseWidth - 40, 230, 8) : ctx.rect(20, panelY, baseWidth - 40, 230);
                 ctx.fill();
 
                 ctx.fillStyle = '#ebdcd0';
@@ -1232,7 +1216,7 @@
                         const colorText = group.colorKey === 'chestnut' ? '赤栗' : '原木';
                         
                         ctx.fillStyle = 'rgba(255,255,255,0.08)';
-                        ctx.fillRect(30, textY - 11, canvasWidth - 60, 16);
+                        ctx.fillRect(30, textY - 11, baseWidth - 60, 16);
                         ctx.fillStyle = '#ffffff';
                         ctx.fillText(`[組合] ${template.name} (${colorText}) x ${group.count}`, 35, textY);
                         
@@ -1277,7 +1261,7 @@
                 ctx.strokeStyle = '#7a6555';
                 ctx.lineWidth = 1;
                 ctx.setLineDash([4, 4]);
-                ctx.beginPath(); ctx.moveTo(35, panelY + 155); ctx.lineTo(canvasWidth - 35, panelY + 155); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(35, panelY + 155); ctx.lineTo(baseWidth - 35, panelY + 155); ctx.stroke();
                 ctx.setLineDash([]); 
 
                 ctx.fillStyle = '#ebdcd0';
@@ -1287,25 +1271,23 @@
                 ctx.fillStyle = '#f5efe9';
                 ctx.font = 'bold 22px sans-serif';
                 ctx.textAlign = 'right';
-                ctx.fillText(totalPriceEl.innerText, canvasWidth - 35, panelY + 190);
+                ctx.fillText(totalPriceEl.innerText, baseWidth - 35, panelY + 190);
 
                 ctx.fillStyle = '#ebdcd0';
                 ctx.font = '9px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', canvasWidth / 2, panelY + 216);
+                ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', baseWidth / 2, panelY + 216);
 
-                // 將畫布轉為 100% 高清 PNG
-                const dataUrl = ctx.canvas.toDataURL('image/png');
+                // 4. 將畫布轉換為 100% 原始不失真的高清數據
+                const dataUrl = ctx.canvas.toToDataURL ? ctx.canvas.toToDataURL('image/png') : ctx.canvas.toDataURL('image/png', 1.0);
                 
-                // 傳入彈出視窗並顯示
                 const modal = document.getElementById('imageModal');
                 const imgView = document.getElementById('outputImageView');
                 imgView.src = dataUrl;
-                modal.style.display = 'flex'; // 以 Flex 模式彈出居中
+                modal.style.display = 'flex'; 
             });
         }
 
-        // ↩️【新增：關閉返回畫布邏輯】
         function closeImageModal() {
             document.getElementById('imageModal').style.display = 'none';
         }
