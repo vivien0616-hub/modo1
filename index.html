@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V35.7</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.0</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -143,7 +143,6 @@
             border-radius: 4px;
         }
         
-        /* 核心修改 1：重寫拖曳物件的樣式，強制啟用 GPU 3D 加速防止 iPhone 產生元件殘影 */
         .placed-cabinet {
             position: absolute;
             cursor: move;
@@ -152,18 +151,13 @@
             touch-action: none;
             filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.12));
             transition: outline 0.1s;
-            
-            /* iPhone 殘影防範核心 CSS */
-            will-change: transform, left, top;
-            transform: translate3d(0, 0, 0);
-            -webkit-backface-visibility: hidden;
-            backface-visibility: hidden;
+            -webkit-user-drag: none;
         }
         
         .placed-cabinet.selected {
             outline: 3px solid #b58d6d;
             outline-offset: 1px;
-            filter: drop-shadow(0px 6px 12px rgba(181,141,109,0.4)) translate3d(0, 0, 0);
+            filter: drop-shadow(0px 6px 12px rgba(181,141,109,0.4));
         }
 
         .thumb-40-40 { width: 50px; height: 50px; margin-bottom: 6px; }
@@ -285,7 +279,7 @@
         .price-panel {
             margin-top: 15px;
             width: 100%;
-            max-width: 240px; /* 修改：限制寬度與畫布 240px 相同，使產出長條圖視覺一致 */
+            max-width: 300px;
             background: #4a3c31;
             color: white;
             padding: 15px;
@@ -296,39 +290,53 @@
         }
 
         .summary-list {
-            font-size: 13px;
+            font-size: 14px;
             border-bottom: 1px dashed #7a6555;
             padding-bottom: 8px;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 6px;
             color: #ebdcd0;
-            max-height: 150px;
+            max-height: 220px;
             overflow-y: auto;
         }
 
+        /* 1. 組合款特別加上獨立底色與內襯區分 */
         .combo-invoice-block {
-            background: rgba(255,255,255,0.06);
-            padding: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px;
             border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        .combo-title-row {
+            font-weight: bold; 
+            color: #ffffff; 
+            font-size: 14px;
             margin-bottom: 6px;
-            border-left: 3px solid #b58d6d;
+        }
+        .combo-recipe-list {
+            padding-left: 0px; 
+            font-size: 13px; 
+            opacity: 0.9; 
+            color: #ebdcd0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
         }
 
-        .size-indicator-row {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            color: #ffab91;
-            background: rgba(255,255,255,0.05);
-            padding: 6px 10px;
-            border-radius: 6px;
-            border-left: 3px solid #ff7043;
+        /* 2. 自由配小字提示加上專屬小標誌 */
+        .single-items-section-title {
+            font-size: 13px;
+            color: #ecccaf;
+            font-weight: bold;
+            margin: 10px 0 6px 0;
+            border-left: 3px solid #ff7043; /* 橘色垂直小線條標誌 */
+            padding-left: 6px;
         }
 
         .total-row { display: flex; justify-content: space-between; align-items: center; }
-        .total-price { font-size: 22px; font-weight: bold; color: #f5efe9; }
+        .total-price { font-size: 24px; font-weight: bold; color: #f5efe9; }
         
         .shipping-notice {
             font-size: 11px;
@@ -339,50 +347,22 @@
             opacity: 0.85;
         }
 
-        /* 核心修改 2 & 3：長條圖生成預覽區樣式 */
-        .image-output-section {
-            margin-top: 30px;
-            width: 100%;
-            max-width: 320px;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            background: #ffffff;
-            padding: 15px;
-            border-radius: 12px;
-            border: 2px dashed #b58d6d;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        .ios-drag-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 99999; background: transparent; touch-action: none; pointer-events: auto;
         }
-        .image-output-section.active {
-            display: flex;
+        .output-image-section {
+            margin-top: 30px; display: none; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 340px; text-align: center;
         }
-        .output-image-element {
-            width: 100%;
-            max-width: 240px;
-            height: auto;
-            border: 1px solid #ebdcd0;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-            margin-bottom: 12px;
-        }
-        .output-tip {
-            font-size: 13px;
-            color: #b58d6d;
-            text-align: center;
-            font-weight: bold;
-            line-height: 1.5;
-        }
-
-        @media (max-width: 600px) {
-            .container { flex-direction: column; align-items: center; }
-            .sidebar { width: 100%; max-height: none; }
-            .price-panel { max-width: 240px; }
+        .output-image-section img {
+            width: 100%; height: auto; border: 3px solid #4a3c31; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); background: #f5efe9;
         }
     </style>
 </head>
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V35.7：極簡文字提示・長條圖智能生成核心</p>
+    <p>✨ V36.0：組合款獨立底色區隔 & 自由配元件線條指標</p>
 
     <div class="container">
         <div class="sidebar">
@@ -417,7 +397,7 @@
             <div class="grid-canvas" id="canvas"></div>
 
             <div class="control-row">
-                <button class="share-btn" onclick="generateDesignImage()" id="shareBtn">📸 儲存設計並生成完整圖片</button>
+                <button class="share-btn" onclick="generateDesignImage()" id="shareBtn">💾 儲存設計並生成完整圖片</button>
                 <div class="btn-group-row">
                     <button class="icon-btn" onclick="undoLastAction()" title="上一步">↩</button>
                     <button class="icon-btn delete-btn" id="deleteSelectionBtn" onclick="deleteSelectedCabinet()" disabled title="刪除所選物件">🗑️</button>
@@ -425,8 +405,8 @@
                 </div>
             </div>
 
-            <div class="price-panel" id="pricePanel">
-                <div class="size-indicator-row">
+            <div class="price-panel">
+                <div class="size-indicator-row" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ffab91; background: rgba(255,255,255,0.05); padding: 6px 10px; border-radius: 6px; border-left: 3px solid #ff7043;">
                     <span>📏</span>
                     <span id="dynamicSizeLabel">當前組合總尺寸：寬 0 cm × 高 0 cm</span>
                 </div>
@@ -434,8 +414,9 @@
                 <div class="summary-list" id="summaryList">
                     <div>尚未選購任何單元件</div>
                 </div>
+                
                 <div class="total-row">
-                    <span style="font-size:12px; color:#d1c2b6;" id="priceLabel">總計金額：</span>
+                    <span style="font-size:14px; color:#ebdcd0;" id="priceLabel">總計金額：</span>
                     <span class="total-price" id="totalPrice">$ 0</span>
                 </div>
                 <div class="shipping-notice">
@@ -445,10 +426,10 @@
         </div>
     </div>
 
-    <div class="image-output-section" id="imageOutputSection">
-        <div class="section-title" style="border-left-color: #4a3c31; margin-bottom: 12px;">✨ 您的組合設計圖已生成</div>
-        <img src="" alt="MODO櫃體設計長條圖" class="output-image-element" id="outputImage">
-        <div class="output-tip">☝️ 已為您整合「設計畫布」與「品項價格」！<br>請長按上方圖片儲存，或直接截圖分享！</div>
+    <div class="output-image-section" id="outputImageSection">
+        <div class="section-title" style="border-left-color: #b58d6d;">🎉 您的專屬設計圖已生成</div>
+        <p style="margin-bottom: 10px; color: #b58d6d; font-weight: bold;">💡 溫馨提示：您可以【長按下方圖片】儲存/分享，或直接進行螢幕截圖！</p>
+        <img id="outputImageView" src="" alt="MR.LIVING 設計圖">
     </div>
 
     <script>
@@ -807,6 +788,7 @@
         let activeElement = null;
         let offsetX = 0, offsetY = 0;
         let isDraggingHappened = false;
+        let iosOverlayNode = null; 
 
         function startDrag(e) {
             activeElement = e.target.closest('.placed-cabinet');
@@ -823,6 +805,14 @@
             const rect = activeElement.getBoundingClientRect();
             offsetX = clientX - rect.left;
             offsetY = clientY - rect.top;
+
+            if (e.touches) {
+                if (!iosOverlayNode) {
+                    iosOverlayNode = document.createElement('div');
+                    iosOverlayNode.className = 'ios-drag-overlay';
+                }
+                document.body.appendChild(iosOverlayNode);
+            }
 
             document.addEventListener('mousemove', drag);
             document.addEventListener('mouseup', endDrag);
@@ -847,264 +837,364 @@
             activeElement.style.left = x + 'px';
             activeElement.style.top = y + 'px';
 
-            // 即時同步內部座標數據
-            const dataObj = placedCabinets.find(c => c.id === activeElement.id);
-            if (dataObj) {
-                dataObj.x = Math.round(x / 40) * 40;
-                dataObj.y = Math.round((y + PERSPECTIVE_OVERLAP) / 40) * 40;
+            const matchData = placedCabinets.find(c => c.id === activeElement.id);
+            if (matchData) {
+                matchData.x = Math.round(x / 40) * 40;
+                matchData.y = Math.round((y + PERSPECTIVE_OVERLAP) / 40) * 40;
+                
+                matchData.x = Math.max(0, Math.min(matchData.x, 240 - matchData.w));
+                matchData.y = Math.max(0, Math.min(matchData.y, 240 - matchData.h));
             }
+            updateInvoice();
         }
 
         function endDrag(e) {
             if (!activeElement) return;
-            
+
+            if (iosOverlayNode && iosOverlayNode.parentNode) {
+                iosOverlayNode.parentNode.removeChild(iosOverlayNode);
+            }
+
+            const matchData = placedCabinets.find(c => c.id === activeElement.id);
+            if (matchData) {
+                activeElement.style.left = matchData.x + 'px';
+                activeElement.style.top = (matchData.y + matchData.h - (matchData.h + PERSPECTIVE_OVERLAP)) + 'px';
+            }
+
             document.removeEventListener('mousemove', drag);
             document.removeEventListener('mouseup', endDrag);
             document.removeEventListener('touchmove', drag);
             document.removeEventListener('touchend', endDrag);
 
-            const canvasRect = canvas.getBoundingClientRect();
-            let curX = parseFloat(activeElement.style.left);
-            let curY = parseFloat(activeElement.style.top);
-
-            let snapX = Math.round(curX / 40) * 40;
-            let snapY = Math.round((curY + PERSPECTIVE_OVERLAP) / 40) * 40;
-
-            snapX = Math.max(0, Math.min(snapX, 240 - activeElement.offsetWidth));
-            snapY = Math.max(40, Math.min(snapY, 240)) - (activeElement.offsetHeight - PERSPECTIVE_OVERLAP);
-
-            activeElement.style.left = snapX + 'px';
-            activeElement.style.top = snapY + 'px';
-
-            const dataObj = placedCabinets.find(c => c.id === activeElement.id);
-            if (dataObj) {
-                dataObj.x = snapX;
-                dataObj.y = snapY + (activeElement.offsetHeight - PERSPECTIVE_OVERLAP) - dataObj.h;
-            }
-
             activeElement = null;
-            updateInvoice();
             reorderAllZIndex();
+            updateInvoice();
         }
 
         function reorderAllZIndex() {
-            const sorted = [...placedCabinets].sort((a, b) => {
+            const list = [...placedCabinets];
+            list.sort((a, b) => {
                 if (a.y !== b.y) return a.y - b.y;
                 return a.x - b.x;
             });
-            sorted.forEach((c, idx) => {
-                const el = document.getElementById(c.id);
-                if (el && el !== activeElement) {
-                    el.style.zIndex = 10 + idx;
+            list.forEach((c, index) => {
+                const dom = document.getElementById(c.id);
+                if (dom && dom !== activeElement) {
+                    dom.style.zIndex = 10 + index;
                 }
             });
         }
 
         function updateInvoice() {
             let total = 0;
-            let itemCounts = {};
-            let comboItemCounts = {};
+            let itemsHtml = '';
 
-            // 判斷套用的組合推薦價格
-            let tempActiveCombos = [...activeCombos];
-            let processedCabinetIds = new Set();
+            let comboGroups = {};
 
-            tempActiveCombos.forEach(ac => {
-                const template = combosData.find(tmpl => tmpl.id === ac.templateId);
-                if (!template) return;
+            activeCombos.forEach(ac => {
+                const template = combosData.find(item => item.id === ac.templateId);
+                if (template) {
+                    const groupKey = `${ac.templateId}_${ac.colorKey}`;
+                    if (!comboGroups[groupKey]) {
+                        comboGroups[groupKey] = {
+                            template: template,
+                            colorKey: ac.colorKey,
+                            count: 0,
+                            instanceIds: new Set()
+                        };
+                    }
+                    comboGroups[groupKey].count += 1;
+                    comboGroups[groupKey].instanceIds.add(ac.instanceId);
+                    
+                    total += template.prices[ac.colorKey];
+                }
+            });
 
-                let matchCabinets = placedCabinets.filter(c => c.comboInstanceId === ac.instanceId);
-                
-                let isComplete = true;
-                const recipeKeys = Object.keys(template.recipe);
-                for (let key of recipeKeys) {
-                    let countInRecipe = template.recipe[key];
-                    let countInMatch = matchCabinets.filter(c => c.key === key).length;
-                    if (countInMatch < countInRecipe) {
-                        isComplete = false;
-                        break;
+            let fullyProcessedInstanceIds = new Set();
+
+            for (let gk in comboGroups) {
+                const group = comboGroups[gk];
+                const template = group.template;
+                const colorText = group.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
+
+                group.instanceIds.forEach(id => fullyProcessedInstanceIds.add(id));
+
+                let recipeHtmlLines = '';
+                for (let key in template.recipe) {
+                    const pData = productsData.find(p => p.key === key);
+                    if (pData) {
+                        recipeHtmlLines += `<div style="padding-left: 5px;">${pData.name} x ${template.recipe[key]}</div>`;
                     }
                 }
 
-                if (isComplete) {
-                    total += template.prices[ac.colorKey];
-                    comboItemCounts[template.name] = (comboItemCounts[template.name] || 0) + 1;
-                    matchCabinets.forEach(c => processedCabinetIds.add(c.id));
-                } else {
-                    activeCombos = activeCombos.filter(item => item.instanceId !== ac.instanceId);
-                    matchCabinets.forEach(c => c.comboInstanceId = null);
+                // 組合款加上了圓角小方框與微透底色背景
+                itemsHtml += `
+                    <div class="combo-invoice-block">
+                        <div class="combo-title-row">
+                            <span>${template.name} (${colorText}) x ${group.count}</span>
+                        </div>
+                        <div style="font-size:12px; color:#ecccaf; margin-bottom: 4px; font-weight: bold;">
+                           📋 組合款內含單元件：
+                        </div>
+                        <div class="combo-recipe-list">
+                           ${recipeHtmlLines}
+                        </div>
+                    </div>
+                `;
+            }
+
+            let singleComponentsCountMap = {};
+            let hasSingleItems = false;
+
+            placedCabinets.forEach(c => {
+                if (!c.comboInstanceId || !fullyProcessedInstanceIds.has(c.comboInstanceId)) {
+                    total += c.price;
+                    hasSingleItems = true;
+                    
+                    const singleKey = `${c.name} (${c.colorName})`;
+                    singleComponentsCountMap[singleKey] = (singleComponentsCountMap[singleKey] || 0) + 1;
                 }
             });
 
-            // 計算其餘零散單品項價格
-            placedCabinets.forEach(c => {
-                if (!processedCabinetIds.has(c.id)) {
-                    total += c.price;
-                    const title = `${c.colorName} ${c.name}`;
-                    itemCounts[title] = (itemCounts[title] || 0) + 1;
+            // 自由配單元件區：加上橘色左側邊條小標誌
+            if (hasSingleItems) {
+                itemsHtml += `<div class="single-items-section-title">自由配單元件明細：</div>`;
+                for (let [itemNameWithColor, count] of Object.entries(singleComponentsCountMap)) {
+                    itemsHtml += `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px; padding: 2px 6px; font-size:14px; color:#ece0d1;">
+                            <span>${itemNameWithColor}</span>
+                            <span>x ${count}</span>
+                        </div>
+                    `;
                 }
-            });
+            }
+
+            if (Object.keys(comboGroups).length === 0 && !hasSingleItems) {
+                summaryListEl.innerHTML = `<div>尚未選購任何單元件</div>`;
+            } else {
+                summaryListEl.innerHTML = itemsHtml;
+            }
 
             totalPriceEl.innerText = `$ ${total.toLocaleString()}`;
 
-            // 渲染明細清單
-            summaryListEl.innerHTML = '';
-            let hasAnyItem = false;
-
-            Object.keys(comboItemCounts).forEach(name => {
-                hasAnyItem = true;
-                const div = document.createElement('div');
-                div.className = 'combo-invoice-block';
-                div.innerHTML = `🎁 <strong>${name}</strong> × ${comboItemCounts[name]}`;
-                summaryListEl.appendChild(div);
-            });
-
-            Object.keys(itemCounts).forEach(title => {
-                hasAnyItem = true;
-                const div = document.createElement('div');
-                div.innerText = `🧱 ${title} × ${itemCounts[title]}`;
-                summaryListEl.appendChild(div);
-            });
-
-            if (!hasAnyItem) {
-                summaryListEl.innerHTML = '<div>尚未選購任何單元件</div>';
-            }
-
-            // 計算整體實體包覆尺寸
             if (placedCabinets.length === 0) {
-                dynamicSizeLabel.innerText = '當前組合總尺寸：寬 0 cm × 高 0 cm';
-            } else {
-                let minX = 240, maxX = 0, minY = 240, maxY = 0;
-                placedCabinets.forEach(c => {
-                    if (c.x < minX) minX = c.x;
-                    if (c.x + c.w > maxX) maxX = c.x + c.w;
-                    if (c.y < minY) minY = c.y;
-                    if (c.y + c.h > maxY) maxY = c.y + c.h;
-                });
-                let finalW = Math.round((maxX - minX) * 1);
-                let finalH = Math.round((maxY - minY) * 1);
-                dynamicSizeLabel.innerText = `當前組合總尺寸：寬 ${finalW} cm × 高 ${finalH} cm`;
-            }
-        }
-
-        // 修改 4：純前端高相容性長條圖產生邏輯（精確打包：畫布、所有品項元件與價格資訊）
-        function generateDesignImage() {
-            if (placedCabinets.length === 0) {
-                alert("⚠️ 您的畫布目前空空如也，請先加入品項再行儲存喔！");
+                dynamicSizeLabel.innerText = "當前組合總尺寸：寬 0 cm × 高 0 cm";
                 return;
             }
 
-            // 清除現有的物件選取框，避免選取框的橘線被打包進圖中
+            let minX = 999, maxX = -999, minY = 999, maxY = -999;
+            placedCabinets.forEach(c => {
+                if (c.x < minX) minX = c.x;
+                if ((c.x + c.w) > maxX) maxX = c.x + c.w;
+                if (c.y < minY) minY = c.y;
+                if ((c.y + c.h) > maxY) maxY = c.y + c.h;
+            });
+
+            let totalW_cm = Math.round((maxX - minX) / 40) * 40;
+            let totalH_cm = Math.round((maxY - minY) / 40) * 40;
+
+            dynamicSizeLabel.innerText = `當前組合總尺寸：寬 ${totalW_cm} cm × 高 ${totalH_cm} cm`;
+        }
+
+        function generateDesignImage() {
             clearSelection();
 
-            // 定義最終產出的寬度 (與畫布、價格面板寬度完全一致的 240px)
-            const targetWidth = 240;
-            const canvasHeight = 240;
-            const gap = 15; // 畫布與價格面板間的視覺間距
-            const pricePanelHeight = 150; // 固定預留給總價格區塊的高度
-            const totalHeight = canvasHeight + gap + pricePanelHeight;
+            const canvasWidth = 340;
+            const canvasHeight = 650;
+            const ctx = document.createElement('canvas').getContext('2d');
+            ctx.canvas.width = canvasWidth;
+            ctx.canvas.height = canvasHeight;
 
-            // 創建隱藏的繪圖畫布
-            const memCanvas = document.createElement('canvas');
-            memCanvas.width = targetWidth;
-            memCanvas.height = totalHeight;
-            const ctx = memCanvas.getContext('2d');
+            ctx.fillStyle = '#f5efe9';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-            // 1. 填滿長條圖純白背景
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, targetWidth, totalHeight);
+            ctx.fillStyle = '#3d2f25';
+            ctx.font = 'bold 16px "Helvetica Neue", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('MR. LIVING MODO 組合收納櫃設計圖', canvasWidth / 2, 35);
+            
+            ctx.fillStyle = '#8c7665';
+            ctx.font = '11px "Helvetica Neue", Arial, sans-serif';
+            ctx.fillText('✨ V36.0：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
 
-            // 2. 繪製畫布格線背景
-            ctx.strokeStyle = "#ebdcd0";
+            ctx.strokeStyle = '#ebdcd0';
             ctx.lineWidth = 1;
-            for (let x = 0; x <= canvasHeight; x += 40) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvasHeight); ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(0, x); ctx.lineTo(targetWidth, x); ctx.stroke();
-            }
-            ctx.strokeStyle = "#4a3c31";
-            ctx.lineWidth = 3;
-            ctx.strokeRect(0, 0, targetWidth, canvasHeight);
+            ctx.beginPath(); ctx.moveTo(20, 70); ctx.lineTo(canvasWidth - 20, 70); ctx.stroke();
 
-            // 3. 循序載入並繪製目前畫布上的所有櫃體圖片
+            const startX = (canvasWidth - 240) / 2; 
+            const startY = 85;
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(startX, startY, 240, 240);
+
+            ctx.strokeStyle = '#ebdcd0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 240; i += 40) {
+                ctx.beginPath(); ctx.moveTo(startX + i, startY); ctx.lineTo(startX + i, startY + 240); ctx.stroke();
+            }
+            for (let j = 0; j <= 240; j += 40) {
+                ctx.beginPath(); ctx.moveTo(startX, startY + j); ctx.lineTo(startX + 240, startY + j); ctx.stroke();
+            }
+            ctx.strokeStyle = '#4a3c31';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(startX, startY, 240, 240);
+
+            const imagePromises = [];
             const sortedCabinets = [...placedCabinets].sort((a, b) => {
                 if (a.y !== b.y) return a.y - b.y;
                 return a.x - b.x;
             });
 
-            let loadedCount = 0;
-            if (sortedCabinets.length === 0) {
-                drawPricePanel();
-            } else {
-                sortedCabinets.forEach(c => {
+            sortedCabinets.forEach(cab => {
+                const imgUrl = imageLibrary[cab.colorKey][cab.key];
+                const p = new Promise((resolve) => {
                     const img = new Image();
-                    img.crossOrigin = "anonymous";
-                    img.src = imageLibrary[c.colorKey][c.key];
+                    img.crossOrigin = 'anonymous'; 
+                    img.src = imgUrl;
                     img.onload = () => {
-                        loadedCount++;
-                        // 包含前透視微調高寬繪製
-                        let drawH = c.h + PERSPECTIVE_OVERLAP;
-                        let drawTop = c.y + c.h - drawH;
-                        ctx.drawImage(img, c.x, drawTop, c.w, drawH);
-
-                        if (loadedCount === sortedCabinets.length) {
-                            drawPricePanel();
-                        }
+                        const drawX = startX + cab.x;
+                        const drawY = startY + cab.y - PERSPECTIVE_OVERLAP;
+                        const drawW = cab.w;
+                        const drawH = cab.h + PERSPECTIVE_OVERLAP;
+                        resolve({ img, drawX, drawY, drawW, drawH });
                     };
-                    img.onerror = () => {
-                        loadedCount++;
-                        if (loadedCount === sortedCabinets.length) {
-                            drawPricePanel();
-                        }
-                    };
+                    img.onerror = () => resolve(null); 
                 });
-            }
+                imagePromises.push(p);
+            });
 
-            // 4. 繪製下方的價格區塊面版 (與畫布完美融合成一條長圖)
-            function drawPricePanel() {
-                const startY = canvasHeight + gap;
+            Promise.all(imagePromises).then(renderedResults => {
+                renderedResults.forEach(res => {
+                    if (res) {
+                        ctx.drawImage(res.img, res.drawX, res.drawY, res.drawW, res.drawH);
+                    }
+                });
 
-                // 面板背景色
-                ctx.fillStyle = "#4a3c31";
-                // 繪製圓角矩形價格底色區
+                const infoStartY = 345;
+                ctx.fillStyle = 'rgba(74, 60, 49, 0.05)';
+                ctx.fillRect(20, infoStartY, canvasWidth - 40, 32);
+                ctx.strokeStyle = '#ff7043';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(20, infoStartY); ctx.lineTo(20, infoStartY + 32); ctx.stroke();
+
+                ctx.fillStyle = '#ff7043';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('📏 ' + dynamicSizeLabel.innerText, 30, infoStartY + 20);
+
+                const panelY = 390;
+                ctx.fillStyle = '#4a3c31';
                 ctx.beginPath();
-                ctx.roundRect(0, startY, targetWidth, pricePanelHeight, 8);
+                ctx.roundRect ? ctx.roundRect(20, panelY, canvasWidth - 40, 215, 8) : ctx.rect(20, panelY, canvasWidth - 40, 215);
                 ctx.fill();
 
-                // 填入當前組合尺寸文字
-                ctx.fillStyle = "#ffab91";
-                ctx.font = "bold 11px sans-serif";
-                ctx.fillText("📏 " + dynamicSizeLabel.innerText.replace("當前組合總尺寸：", ""), 15, startY + 25);
-
-                // 填入總計金額標題
-                ctx.fillStyle = "#d1c2b6";
-                ctx.font = "11px sans-serif";
-                ctx.fillText("總計金額：", 15, startY + 65);
-
-                // 填入大字價格
-                ctx.fillStyle = "#f5efe9";
-                ctx.font = "bold 24px sans-serif";
-                ctx.fillText(totalPriceEl.innerText, 15, startY + 95);
-
-                // 填入底部偏遠地區提示文案
-                ctx.fillStyle = "#ebdcd0";
-                ctx.font = "9px sans-serif";
-                ctx.fillText("⚠️ 偏遠地區運費另計、樓層費另計", 15, startY + 130);
-
-                // 將畫布資料轉換成圖片 base64 並渲染到預覽區域
-                const dataUrl = memCanvas.toDataURL("image/png");
-                const outputSection = document.getElementById('imageOutputSection');
-                const outputImg = document.getElementById('outputImage');
+                ctx.fillStyle = '#ebdcd0';
+                ctx.font = '12px sans-serif';
+                ctx.textAlign = 'left';
                 
-                outputImg.src = dataUrl;
-                outputSection.classList.add('active');
+                let textY = panelY + 20;
+                ctx.fillText('品項清單明細：', 35, textY);
+                textY += 20;
 
-                // 自動將頁面平滑滾動至產出的長條圖區塊，方便使用者直接進行長按或截圖
-                outputSection.scrollIntoView({ behavior: 'smooth' });
-            }
+                ctx.font = '11px sans-serif';
+                
+                let comboGroups = {};
+                activeCombos.forEach(ac => {
+                    const groupKey = `${ac.templateId}_${ac.colorKey}`;
+                    if (!comboGroups[groupKey]) {
+                        comboGroups[groupKey] = { template: combosData.find(item => item.id === ac.templateId), colorKey: ac.colorKey, count: 0, instanceIds: new Set() };
+                    }
+                    comboGroups[groupKey].count += 1;
+                    comboGroups[groupKey].instanceIds.add(ac.instanceId);
+                });
+
+                let fullyProcessedInstanceIds = new Set();
+                let displayedCount = 0;
+
+                for (let gk in comboGroups) {
+                    const group = comboGroups[gk];
+                    if (displayedCount < 4) {
+                        const template = group.template;
+                        const colorText = group.colorKey === 'chestnut' ? '赤栗' : '原木';
+                        
+                        // 圖面上畫出組合方框意象
+                        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+                        ctx.fillRect(30, textY - 11, canvasWidth - 60, 16);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(`[組合] ${template.name} (${colorText}) x ${group.count}`, 35, textY);
+                        
+                        group.instanceIds.forEach(id => fullyProcessedInstanceIds.add(id));
+                        textY += 18;
+                        displayedCount++;
+                    }
+                }
+
+                let singleComponentsCountMap = {};
+                placedCabinets.forEach(c => {
+                    if (!c.comboInstanceId || !fullyProcessedInstanceIds.has(c.comboInstanceId)) {
+                        const singleKey = `${c.name} (${c.colorName})`;
+                        singleComponentsCountMap[singleKey] = (singleComponentsCountMap[singleKey] || 0) + 1;
+                    }
+                });
+
+                let singleKeys = Object.keys(singleComponentsCountMap);
+                if (singleKeys.length > 0 && displayedCount < 4) {
+                    // 圖面上繪製橘色側邊條標誌
+                    ctx.fillStyle = '#ff7043';
+                    ctx.fillRect(35, textY - 10, 3, 12);
+                    
+                    ctx.fillStyle = '#ecccaf';
+                    ctx.fillText('自由配單元件明細：', 43, textY);
+                    ctx.fillStyle = '#ebdcd0';
+                    textY += 18;
+                    
+                    for (let singleKey of singleKeys) {
+                        if (displayedCount < 4) {
+                            ctx.fillText(`  ${singleKey} x ${singleComponentsCountMap[singleKey]}`, 35, textY);
+                            textY += 16;
+                            displayedCount++;
+                        }
+                    }
+                }
+
+                if (placedCabinets.length === 0) {
+                    ctx.fillText('  目前畫布內空空如也。', 35, textY);
+                    textY += 16;
+                }
+
+                ctx.strokeStyle = '#7a6555';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(35, panelY + 145); ctx.lineTo(canvasWidth - 35, panelY + 145); ctx.stroke();
+                ctx.setLineDash([]); 
+
+                ctx.fillStyle = '#ebdcd0';
+                ctx.font = '12px sans-serif';
+                ctx.fillText('總計金額：', 35, panelY + 175);
+
+                ctx.fillStyle = '#f5efe9';
+                ctx.font = 'bold 22px sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(totalPriceEl.innerText, canvasWidth - 35, panelY + 180);
+
+                ctx.fillStyle = '#ebdcd0';
+                ctx.font = '9px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', canvasWidth / 2, panelY + 204);
+
+                const dataUrl = ctx.canvas.toDataURL('image/png');
+                const section = document.getElementById('outputImageSection');
+                const imgView = document.getElementById('outputImageView');
+                imgView.src = dataUrl;
+                section.style.display = 'flex';
+                section.scrollIntoView({ behavior: 'smooth' });
+            });
         }
 
-        // 初始化選單
-        renderMenu();
+        window.onload = () => {
+            renderMenu();
+            updateInvoice();
+        };
     </script>
 </body>
 </html>
