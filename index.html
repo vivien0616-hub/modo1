@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V35.8</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V35.9</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -151,8 +151,6 @@
             touch-action: none;
             filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.12));
             transition: outline 0.1s;
-            
-            /* 🚀 核心修復：喚醒 iOS Safari 的 GPU 硬體加速，徹底解決 iPhone 挪動殘影 Bug */
             will-change: transform, left, top;
             transform: translate3d(0, 0, 0);
             -webkit-transform: translate3d(0, 0, 0);
@@ -347,7 +345,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V35.8：完美修正 iPhone 挪動殘影與分享網址還原計價 Bug</p>
+    <p>✨ V35.9：修復網址還原計價在多物件時偶發性歸零之錯誤</p>
 
     <div class="container">
         <div class="sidebar">
@@ -547,7 +545,7 @@
                         return;
                     }
                     saveHistorySnapshot();
-                    triggerCreate(p.w, p.h, price, p.name, currentColor, p.key, bestPos.x, bestPos.y, null, null);
+                    triggerCreate(p.w, p.h, price, p.name, currentColor, p.key, bestPos.x, bestPos.y, null, null, true);
                 };
                 box.innerHTML = `
                     <div class="cabinet-shadow ${p.shape}" style="background-image: url('${imageLibrary[currentColor][p.key]}');"></div>
@@ -661,13 +659,14 @@
                 if (prod) {
                     let targetX = item.x + bestXOffset;
                     let targetY = item.y + bestYOffset;
-                    triggerCreate(prod.w, prod.h, prod.prices[currentColor], prod.name, currentColor, item.key, targetX, targetY, instanceId, combo.id);
+                    triggerCreate(prod.w, prod.h, prod.prices[currentColor], prod.name, currentColor, item.key, targetX, targetY, instanceId, combo.id, false);
                 }
             });
             updateInvoice();
+            reorderAllZIndex();
         }
 
-        function triggerCreate(w, h, price, name, cabinetColor, key, initX = 0, initY = 200, comboInstanceId = null, comboTemplateId = null) {
+        function triggerCreate(w, h, price, name, cabinetColor, key, initX = 0, initY = 200, comboInstanceId = null, comboTemplateId = null, autoInvoice = true) {
             const id = 'cab_' + Date.now() + Math.floor(Math.random()*1000);
             const colorName = cabinetColor === 'chestnut' ? '赤栗棕' : '原木色';
             const cabinetData = { id, x: initX, y: initY, w, h, price, name, colorName, colorKey: cabinetColor, key, comboInstanceId, comboTemplateId };
@@ -677,8 +676,10 @@
             
             highlightCabinet(id);
 
-            updateInvoice();
-            reorderAllZIndex();
+            if (autoInvoice) {
+                updateInvoice();
+                reorderAllZIndex();
+            }
         }
 
         function createCabinetDOM(c) {
@@ -767,7 +768,7 @@
         let activeElement = null;
         let offsetX = 0, offsetY = 0;
         let isDraggingHappened = false;
-        let ticking = false; // 用於 iPhone 節流渲染
+        let ticking = false; 
 
         function startDrag(e) {
             activeElement = e.target.closest('.placed-cabinet');
@@ -799,7 +800,6 @@
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             
-            // 使用 requestAnimationFrame 進行節流優化，徹底消除 iPhone 網頁上的殘像渲染延遲
             if (!ticking) {
                 window.requestAnimationFrame(() => {
                     if (!activeElement) { ticking = false; return; }
@@ -998,8 +998,28 @@
             if (!designData) return;
             try {
                 const cabList = decodeURIComponent(designData).split('|');
-                let foundInstances = {};
+                
+                // 🚀 核心優化：第一階段先行註冊與綁定所有的 activeCombos 識別碼，避免 updateInvoice 發生異步時間差空盤
+                cabList.forEach(cabStr => {
+                    const parts = cabStr.split('_');
+                    if (parts.length < 6) return;
+                    const colorKey = parts[1];
+                    const comboInstId = parts[5];
+                    const comboTplId = parts[6] || 'none';
+                    
+                    if (comboInstId && comboInstId !== 'none' && comboTplId && comboTplId !== 'none') {
+                        const isExist = activeCombos.some(ac => ac.instanceId === comboInstId);
+                        if (!isExist) {
+                            activeCombos.push({
+                                instanceId: comboInstId,
+                                templateId: comboTplId,
+                                colorKey: colorKey
+                            });
+                        }
+                    }
+                });
 
+                // 第二階段：統一渲染 HTML 圖層 DOM
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     const colorKey = parts[1];
@@ -1007,32 +1027,26 @@
                     const x = parseInt(parts[3]);
                     const y = parseInt(parts[4]);
                     const comboInstId = parts[5];
-                    const comboTplId = parts[6] || 'none'; 
+                    const comboTplId = parts[6] || 'none';
                     
                     const prod = productsData.find(p => p.key === key);
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none') ? comboInstId : null;
                         let targetTplId = (comboTplId && comboTplId !== 'none') ? comboTplId : null;
-                        
-                        if (targetInstId && !foundInstances[targetInstId]) {
-                            let activeTplId = targetTplId ? targetTplId : 'combo4';
-                            activeCombos.push({ 
-                                instanceId: targetInstId, 
-                                templateId: activeTplId, 
-                                colorKey: colorKey 
-                            });
-                            foundInstances[targetInstId] = true;
-                        }
-                        triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId);
+                        // 關閉單次自動計算，改為全部載入完再結帳
+                        triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId, false);
                     }
                 });
+
+                // 第三階段：集體一次性更新結算明細與層級，絕不歸零
                 clearSelection(); 
                 updateInvoice();
-            } catch (e) { console.error("還原網址參數失敗", e); }
+                reorderAllZIndex();
+            } catch (e) { console.error("網址設計還原失敗：", e); }
         }
 
         renderMenu();
-        setTimeout(checkUrlParams, 300);
+        setTimeout(checkUrlParams, 250);
     </script>
 </body>
 </html>
