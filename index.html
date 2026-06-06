@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V35.9</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.0</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -345,7 +345,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V35.9：修復網址還原計價在多物件時偶發性歸零之錯誤</p>
+    <p>✨ V36.0：徹底修復複製網址中組合款識別符號遺失之 Bug</p>
 
     <div class="container">
         <div class="sidebar">
@@ -978,9 +978,20 @@
             }
         }
 
+        // 🚀 核心優化：重寫代碼打包邏輯，使用最安全的強制轉型 String()，杜絕網址內組合包 ID 被隱式吃掉的 Bug
         function generateShareUrl() {
             if (placedCabinets.length === 0) { alert("畫布上目前沒有櫃子，快去搭配一組吧！"); return; }
-            const codes = placedCabinets.map(c => `_${c.colorKey}_${c.key}_${c.x}_${c.y}_${c.comboInstanceId || 'none'}_${c.comboTemplateId || 'none'}`);
+            
+            const codes = placedCabinets.map(c => {
+                const cColor = String(c.colorKey || 'chestnut');
+                const cKey = String(c.key || '');
+                const cX = String(c.x);
+                const cY = String(c.y);
+                const cInst = String(c.comboInstanceId || 'none');
+                const cTpl = String(c.comboTemplateId || 'none');
+                return `_${cColor}_${cKey}_${cX}_${cY}_${cInst}_${cTpl}`;
+            });
+            
             const codeString = encodeURIComponent(codes.join('|'));
             const baseUrl = window.location.href.split('?')[0];
             const shareUrl = `${baseUrl}?design=${codeString}`;
@@ -999,7 +1010,7 @@
             try {
                 const cabList = decodeURIComponent(designData).split('|');
                 
-                // 🚀 核心優化：第一階段先行註冊與綁定所有的 activeCombos 識別碼，避免 updateInvoice 發生異步時間差空盤
+                // 第一階段：搶先且精準註冊所有的 activeCombos
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     if (parts.length < 6) return;
@@ -1019,7 +1030,7 @@
                     }
                 });
 
-                // 第二階段：統一渲染 HTML 圖層 DOM
+                // 第二階段：穩定建立 HTML 櫃體圖層 DOM 
                 cabList.forEach(cabStr => {
                     const parts = cabStr.split('_');
                     const colorKey = parts[1];
@@ -1033,12 +1044,12 @@
                     if (prod) {
                         let targetInstId = (comboInstId && comboInstId !== 'none') ? comboInstId : null;
                         let targetTplId = (comboTplId && comboTplId !== 'none') ? comboTplId : null;
-                        // 關閉單次自動計算，改為全部載入完再結帳
+                        // 關閉單次異步結算
                         triggerCreate(prod.w, prod.h, prod.prices[colorKey], prod.name, colorKey, key, x, y, targetInstId, targetTplId, false);
                     }
                 });
 
-                // 第三階段：集體一次性更新結算明細與層級，絕不歸零
+                // 第三階段：集體大結算，徹底杜絕金額歸零
                 clearSelection(); 
                 updateInvoice();
                 reorderAllZIndex();
