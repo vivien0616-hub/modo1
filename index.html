@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.2</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -301,7 +301,6 @@
             overflow-y: auto;
         }
 
-        /* 1. 組合款特別加上獨立底色與內襯區分 */
         .combo-invoice-block {
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -325,13 +324,12 @@
             gap: 3px;
         }
 
-        /* 2. 自由配小字提示加上專屬小標誌 */
         .single-items-section-title {
             font-size: 13px;
             color: #ecccaf;
             font-weight: bold;
             margin: 10px 0 6px 0;
-            border-left: 3px solid #ff7043; /* 橘色垂直小線條標誌 */
+            border-left: 3px solid #ff7043;
             padding-left: 6px;
         }
 
@@ -362,7 +360,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V36.0：組合款獨立底色區隔 & 自由配元件線條指標</p>
+    <p>✨ V36.2：修正上排櫃體完美壓住下排櫃頂之 2.5D 圖層排序</p>
 
     <div class="container">
         <div class="sidebar">
@@ -871,11 +869,14 @@
             updateInvoice();
         }
 
+        // 🎯【核心修正修正】真正符合有櫃頂疊放的邏輯：
+        // 上排櫃子 (Y值較小) 的層級反而要最高（壓在前方遮蓋下排櫃頂），下排櫃體 (Y值較大) 層級最低！
         function reorderAllZIndex() {
             const list = [...placedCabinets];
             list.sort((a, b) => {
-                if (a.y !== b.y) return a.y - b.y;
-                return a.x - b.x;
+                // Y 軸越小的（越靠上排），層級 Z-Index 要越高，因此用 b.y - a.y 進行降序排列
+                if (a.y !== b.y) return b.y - a.y; 
+                return a.x - b.x; 
             });
             list.forEach((c, index) => {
                 const dom = document.getElementById(c.id);
@@ -888,7 +889,6 @@
         function updateInvoice() {
             let total = 0;
             let itemsHtml = '';
-
             let comboGroups = {};
 
             activeCombos.forEach(ac => {
@@ -905,7 +905,6 @@
                     }
                     comboGroups[groupKey].count += 1;
                     comboGroups[groupKey].instanceIds.add(ac.instanceId);
-                    
                     total += template.prices[ac.colorKey];
                 }
             });
@@ -927,7 +926,6 @@
                     }
                 }
 
-                // 組合款加上了圓角小方框與微透底色背景
                 itemsHtml += `
                     <div class="combo-invoice-block">
                         <div class="combo-title-row">
@@ -956,7 +954,6 @@
                 }
             });
 
-            // 自由配單元件區：加上橘色左側邊條小標誌
             if (hasSingleItems) {
                 itemsHtml += `<div class="single-items-section-title">自由配單元件明細：</div>`;
                 for (let [itemNameWithColor, count] of Object.entries(singleComponentsCountMap)) {
@@ -1015,7 +1012,7 @@
             
             ctx.fillStyle = '#8c7665';
             ctx.font = '11px "Helvetica Neue", Arial, sans-serif';
-            ctx.fillText('✨ V36.0：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
+            ctx.fillText('✨ V36.2：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
 
             ctx.strokeStyle = '#ebdcd0';
             ctx.lineWidth = 1;
@@ -1040,8 +1037,9 @@
             ctx.strokeRect(startX, startY, 240, 240);
 
             const imagePromises = [];
+            // 🎯【核心修正】匯出圖片處也同步修改：Y軸越小（上排）的越後面繪製 (代表最上層)
             const sortedCabinets = [...placedCabinets].sort((a, b) => {
-                if (a.y !== b.y) return a.y - b.y;
+                if (a.y !== b.y) return b.y - a.y;
                 return a.x - b.x;
             });
 
@@ -1117,7 +1115,6 @@
                         const template = group.template;
                         const colorText = group.colorKey === 'chestnut' ? '赤栗' : '原木';
                         
-                        // 圖面上畫出組合方框意象
                         ctx.fillStyle = 'rgba(255,255,255,0.08)';
                         ctx.fillRect(30, textY - 11, canvasWidth - 60, 16);
                         ctx.fillStyle = '#ffffff';
@@ -1139,7 +1136,6 @@
 
                 let singleKeys = Object.keys(singleComponentsCountMap);
                 if (singleKeys.length > 0 && displayedCount < 4) {
-                    // 圖面上繪製橘色側邊條標誌
                     ctx.fillStyle = '#ff7043';
                     ctx.fillRect(35, textY - 10, 3, 12);
                     
