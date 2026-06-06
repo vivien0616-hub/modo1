@@ -1279,7 +1279,7 @@
                 ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', baseWidth / 2, panelY + 216);
 
                 // 4. 將畫布轉換為 100% 原始不失真的高清數據
-                const dataUrl = ctx.canvas.toToDataURL ? ctx.canvas.toToDataURL('image/png') : ctx.canvas.toDataURL('image/png', 1.0);
+                const dataUrl = ctx.canvas.toDataURL('image/png', 1.0);
                 
                 const modal = document.getElementById('imageModal');
                 const imgView = document.getElementById('outputImageView');
