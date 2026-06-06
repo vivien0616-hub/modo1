@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.3</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V36.4</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -20,7 +20,6 @@
         h1 { color: #3d2f25; margin: 10px 0 5px 0; font-size: 22px; font-weight: bold; text-align: center; }
         p { color: #8c7665; margin-bottom: 20px; font-size: 13px; text-align: center; }
 
-        /* 核心手機版修正：預設在大螢幕是橫向 flex，下面會用 @media 處理手機版直向 */
         .container {
             display: flex;
             gap: 25px;
@@ -350,11 +349,79 @@
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             z-index: 99999; background: transparent; touch-action: none; pointer-events: auto;
         }
-        .output-image-section {
-            margin-top: 30px; display: none; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 340px; text-align: center;
+
+        /* 📥【新增：精緻彈出視窗（Modal）樣式】 */
+        .image-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.75); /* 滿版半透明黑色背景 */
+            z-index: 100000;
+            display: none; /* 預設隱藏 */
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(4px); /* 輕微背景模糊，更有質感 */
+            animation: fadeIn 0.3s ease;
         }
-        .output-image-section img {
-            width: 100%; height: auto; border: 3px solid #4a3c31; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); background: #f5efe9;
+        
+        .image-modal-content {
+            background: #ffffff;
+            max-width: 380px;
+            width: 100%;
+            border-radius: 16px; /* 精緻圓角白色圖底 */
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .image-modal-content img {
+            width: 100%;
+            height: auto;
+            border: 2px solid #4a3c31;
+            border-radius: 8px;
+            background: #f5efe9;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .modal-tip-text {
+            color: #b58d6d;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 12px 0 15px 0;
+            line-height: 1.4;
+        }
+
+        .modal-close-btn {
+            background: #4a3c31;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 100%;
+            height: 42px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .modal-close-btn:hover {
+            background: #32271f;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes scaleUp {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
         }
 
         /* 📱【RWD 手機版響應式全面重構】當螢幕寬度小於或等於 768px 時觸發 */
@@ -392,13 +459,17 @@
             .price-panel {
                 max-width: 100%; /* 計算面板也自動撐滿手機螢幕 */
             }
+            .image-modal-content {
+                max-width: 92vw; /* 手機上視窗寬度自適應 */
+                padding: 15px;
+            }
         }
     </style>
 </head>
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V36.3：修正並優化全行動裝置 RWD 滿版單頁佈局</p>
+    <p>✨ V36.4：整合高解析設計圖彈出遮罩（Modal）與跨平台另存優化</p>
 
     <div class="container">
         <div class="sidebar">
@@ -462,10 +533,19 @@
         </div>
     </div>
 
-    <div class="output-image-section" id="outputImageSection">
-        <div class="section-title" style="border-left-color: #b58d6d;">🎉 您的專屬設計圖已生成</div>
-        <p style="margin-bottom: 10px; color: #b58d6d; font-weight: bold;">💡 溫馨提示：您可以【長按下方圖片】儲存/分享，或直接進行螢幕截圖！</p>
-        <img id="outputImageView" src="" alt="MR.LIVING 設計圖">
+    <div class="image-modal-overlay" id="imageModal">
+        <div class="image-modal-content">
+            <div class="section-title" style="border-left-color: #b58d6d; margin-bottom: 12px; width:100%; text-align:left;">🎉 專屬設計圖已成功生成</div>
+            
+            <img id="outputImageView" src="" alt="MR.LIVING 設計圖">
+            
+            <div class="modal-tip-text" id="modalTipText">
+                💡 手機版：請【長按圖片】即可加入相簿儲存<br>
+                💡 電腦版：請【點擊右鍵】選擇另存新檔
+            </div>
+            
+            <button class="modal-close-btn" onclick="closeImageModal()">關閉返回畫布</button>
+        </div>
     </div>
 
     <script>
@@ -1028,11 +1108,13 @@
             dynamicSizeLabel.innerText = `當前組合總尺寸：寬 ${totalW_cm} cm × 高 ${totalH_cm} cm`;
         }
 
+        /* 💾【重構：高畫質 Canvas 設計圖匯出，並渲染至彈出遮罩 Modal 容器中】 */
         function generateDesignImage() {
             clearSelection();
 
-            const canvasWidth = 340;
-            const canvasHeight = 650;
+            // 提昇輸出畫質：採用寬 360 x 高 680 的原始畫布數據比例（維持完美高清晰度輸出）
+            const canvasWidth = 360;
+            const canvasHeight = 680;
             const ctx = document.createElement('canvas').getContext('2d');
             ctx.canvas.width = canvasWidth;
             ctx.canvas.height = canvasHeight;
@@ -1047,7 +1129,7 @@
             
             ctx.fillStyle = '#8c7665';
             ctx.font = '11px "Helvetica Neue", Arial, sans-serif';
-            ctx.fillText('✨ V36.3：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
+            ctx.fillText('✨ V36.4：您的極簡客製化畫布與配置清單', canvasWidth / 2, 55);
 
             ctx.strokeStyle = '#ebdcd0';
             ctx.lineWidth = 1;
@@ -1114,19 +1196,19 @@
                 ctx.textAlign = 'left';
                 ctx.fillText('📏 ' + dynamicSizeLabel.innerText, 30, infoStartY + 20);
 
-                const panelY = 390;
+                const panelY = 395;
                 ctx.fillStyle = '#4a3c31';
                 ctx.beginPath();
-                ctx.roundRect ? ctx.roundRect(20, panelY, canvasWidth - 40, 215, 8) : ctx.rect(20, panelY, canvasWidth - 40, 215);
+                ctx.roundRect ? ctx.roundRect(20, panelY, canvasWidth - 40, 230, 8) : ctx.rect(20, panelY, canvasWidth - 40, 230);
                 ctx.fill();
 
                 ctx.fillStyle = '#ebdcd0';
                 ctx.font = '12px sans-serif';
                 ctx.textAlign = 'left';
                 
-                let textY = panelY + 20;
+                let textY = panelY + 22;
                 ctx.fillText('品項清單明細：', 35, textY);
-                textY += 20;
+                textY += 22;
 
                 ctx.font = '11px sans-serif';
                 
@@ -1195,32 +1277,39 @@
                 ctx.strokeStyle = '#7a6555';
                 ctx.lineWidth = 1;
                 ctx.setLineDash([4, 4]);
-                ctx.beginPath(); ctx.moveTo(35, panelY + 145); ctx.lineTo(canvasWidth - 35, panelY + 145); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(35, panelY + 155); ctx.lineTo(canvasWidth - 35, panelY + 155); ctx.stroke();
                 ctx.setLineDash([]); 
 
                 ctx.fillStyle = '#ebdcd0';
                 ctx.font = '12px sans-serif';
-                ctx.fillText('總計金額：', 35, panelY + 175);
+                ctx.fillText('總計金額：', 35, panelY + 185);
 
                 ctx.fillStyle = '#f5efe9';
                 ctx.font = 'bold 22px sans-serif';
                 ctx.textAlign = 'right';
-                ctx.fillText(totalPriceEl.innerText, canvasWidth - 35, panelY + 180);
+                ctx.fillText(totalPriceEl.innerText, canvasWidth - 35, panelY + 190);
 
                 ctx.fillStyle = '#ebdcd0';
                 ctx.font = '9px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', canvasWidth / 2, panelY + 204);
+                ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', canvasWidth / 2, panelY + 216);
 
+                // 將畫布轉為 100% 高清 PNG
                 const dataUrl = ctx.canvas.toDataURL('image/png');
-                const section = document.getElementById('outputImageSection');
+                
+                // 傳入彈出視窗並顯示
+                const modal = document.getElementById('imageModal');
                 const imgView = document.getElementById('outputImageView');
                 imgView.src = dataUrl;
-                section.style.display = 'flex';
-                section.scrollIntoView({ behavior: 'smooth' });
+                modal.style.display = 'flex'; // 以 Flex 模式彈出居中
             });
         }
 
+        // ↩️【新增：關閉返回畫布邏輯】
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+        
         window.onload = () => {
             renderMenu();
             updateInvoice();
