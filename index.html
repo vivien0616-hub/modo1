@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V48.0</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V49.1</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -190,12 +190,11 @@
             -webkit-user-drag: none;
         }
         
-        /* ✨ [V48.0 微調焦點] 改為質感柔和的「莫蘭迪淺藍色外框」，不突兀、絕不螢光 */
         .placed-cabinet.selected {
             outline: 3px solid #a0c4df;
             outline-offset: 1px;
             filter: drop-shadow(0px 6px 12px rgba(61, 47, 37, 0.2));
-            z-index: 9999 !important; /* 選中時暫時提至最前方便操作 */
+            z-index: 9999 !important;
         }
 
         .thumb-40-40 { width: 50px; height: 50px; margin-bottom: 6px; }
@@ -284,10 +283,11 @@
             opacity: 0.6;
         }
 
+        /* 🎨 價格面板寬度微調，給空間更多呼吸感 */
         .price-panel {
             margin-top: 15px;
             width: 100%;
-            max-width: 300px;
+            max-width: 320px;
             background: #4a3c31;
             color: white;
             padding: 15px;
@@ -303,74 +303,113 @@
             padding-bottom: 8px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 10px;
             color: #ebdcd0;
-            max-height: 220px;
+            max-height: 250px;
             overflow-y: auto;
+        }
+
+        /* ✨ [V49.1 修正] 重新設計的防擠壓、清晰大方購物車排版 */
+        .invoice-item-row {
+            display: flex;
+            flex-direction: column; /* 上下拆分避免撞車 */
+            gap: 4px;
+            width: 100%;
+        }
+        
+        .invoice-item-title-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+        .invoice-item-left {
+            font-size: 13px;
+            line-height: 1.4;
+            padding-right: 8px;
+        }
+        
+        .invoice-item-right {
+            font-weight: bold;
+            color: #ffab91; /* 凸顯小計金額 */
+            font-size: 14px;
+            white-space: nowrap;
+            text-align: right;
+            align-self: flex-end; /* 強制靠右對齊 */
+            margin-top: 2px;
         }
 
         .combo-invoice-block {
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            padding: 8px 10px;
+            padding: 10px 12px;
             border-radius: 6px;
-            margin-bottom: 4px;
         }
         
         .combo-invoice-block.auto-detected {
-            background: rgba(255, 112, 67, 0.06);
-            border: 2px dashed #ff7043;
-            box-shadow: 0 0 8px rgba(255, 112, 67, 0.15);
+            background: rgba(255, 112, 67, 0.05);
+            border: 1.5px dashed #ff7043;
+            box-shadow: 0 0 6px rgba(255, 112, 67, 0.1);
         }
 
         .combo-title-row {
             font-weight: bold;
             color: #ffffff; 
-            font-size: 14px;
-            margin-bottom: 4px;
+            font-size: 13.5px;
         }
         
         .auto-detected .combo-title-row {
-            color: #ffab91;
+            color: #ffb74d; /* 自動配對的主標題換個亮眼顏色 */
         }
 
         .combo-recipe-header {
-            font-size: 12px;
+            font-size: 11px;
             color: #ecccaf;
-            margin: 4px 0 2px 0;
-            font-weight: bold;
+            margin: 8px 0 3px 0;
+            font-weight: normal;
+            opacity: 0.85;
         }
 
         .combo-recipe-list {
-            padding-left: 6px;
-            font-size: 12px; 
-            opacity: 0.9; 
+            padding-left: 4px;
+            font-size: 11px; 
+            opacity: 0.75; 
             color: #ebdcd0;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 3px;
+            line-height: 1.3;
         }
 
         .auto-detect-tip {
             font-size: 11px;
-            color: #ffb74d;
-            margin-top: 5px;
-            font-style: italic;
+            color: #ff7043;
+            margin-top: 6px;
+            font-weight: bold;
             display: flex;
             align-items: center;
             gap: 3px;
         }
 
         .single-items-section-title {
-            font-size: 13px;
+            font-size: 12px;
             color: #ecccaf;
             font-weight: bold;
             margin: 8px 0 4px 0;
             border-left: 3px solid #ff7043;
             padding-left: 6px;
+            letter-spacing: 0.5px;
         }
 
-        .total-row { display: flex; justify-content: space-between; align-items: center; }
+        .single-item-sub-price {
+            font-size: 11px;
+            color: #ebdcd0;
+            opacity: 0.55;
+            margin-top: 1px;
+        }
+
+        .total-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
         .total-price { font-size: 24px; font-weight: bold; color: #f5efe9; }
         
         .shipping-notice {
@@ -433,7 +472,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V48.0：優化淺藍色選取框 — 修正 2.5D 圖層為正確的「上排疊下排」遮擋邏輯</p>
+    <p>✨ V49.1：完美修復排版 — 寬度優化、文字與金額垂直分流防擠壓</p>
 
     <div class="container">
         <div class="sidebar">
@@ -930,12 +969,9 @@
             reorderAllZIndex();
         }
 
-        /* ✨ [V48.0 關鍵修復邏輯] 正確的 2.5D 後往前遮擋：
-           上排物件（Y 軸越小）要在更前方的圖層，也就是 Y 軸越小，z-index 越高。
-           這樣上排就會直接疊在下排上面，不露出怪異的櫃頂！ */
         function reorderAllZIndex() {
             const sorted = [...placedCabinets].sort((a, b) => {
-                if (a.y !== b.y) return b.y - a.y; // 反轉邏輯：Y 軸越大（下排）先排（z-index低）；Y 軸越小（上排）後排（z-index高）
+                if (a.y !== b.y) return b.y - a.y; 
                 return b.x - a.x;
             });
             sorted.forEach((c, index) => {
@@ -1050,6 +1086,7 @@
             };
         }
 
+        /* ✨ [V49.1 升級重點] 左右分流 + 上下排版優化：防止字數多時擠壓變形 */
         function updateInvoice() {
             if (placedCabinets.length === 0) {
                 summaryListEl.innerHTML = '<div>尚未選購任何單元件</div>';
@@ -1073,13 +1110,14 @@
             result.combos.forEach(item => {
                 let displayColorName = item.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
                 let titleKey = item.isAutoMatched 
-                    ? `⚡ [系統自動判定組合] ${item.name} (${displayColorName})`
+                    ? `⚡ [自動配對] ${item.name} (${displayColorName})`
                     : `🎁 ${item.name} (${displayColorName})`;
                 
                 if (!mergedCombos[titleKey]) {
                     mergedCombos[titleKey] = {
                         count: 0,
                         name: item.name,
+                        singlePrice: item.price,
                         isAutoMatched: item.isAutoMatched
                     };
                 }
@@ -1107,13 +1145,22 @@
 
                 let extraClass = data.isAutoMatched ? 'auto-detected' : '';
                 let tipHtml = data.isAutoMatched 
-                    ? `<div class="auto-detect-tip">💡 偵測到您畫布上的單元件符合規格，已自動套用整套優惠價！</div>`
+                    ? `<div class="auto-detect-tip">💡 系統已為您套用最佳組合價！</div>`
                     : '';
+                
+                let subTotal = data.singlePrice * data.count;
 
                 html += `
                     <div class="combo-invoice-block ${extraClass}">
-                        <div class="combo-title-row">${titleKey} × ${data.count}</div>
-                        <div class="combo-recipe-header">📋 組合款內含單元件：</div>
+                        <div class="invoice-item-row">
+                            <div class="invoice-item-title-line">
+                                <div class="invoice-item-left">
+                                    <div class="combo-title-row">${titleKey} × ${data.count}</div>
+                                </div>
+                            </div>
+                            <div class="invoice-item-right">$ ${subTotal.toLocaleString()}</div>
+                        </div>
+                        <div class="combo-recipe-header">📋 組合內含明細：</div>
                         <div class="combo-recipe-list">
                             ${recipeHtml}
                         </div>
@@ -1125,16 +1172,26 @@
             let singleGroups = {};
             result.singles.forEach(c => {
                 let key = `${c.name} (${c.colorName})`;
-                if (!singleGroups[key]) singleGroups[key] = 0;
-                singleGroups[key] += 1;
+                if (!singleGroups[key]) {
+                    singleGroups[key] = { count: 0, singlePrice: c.price };
+                }
+                singleGroups[key].count += 1;
             });
 
             if (Object.keys(singleGroups).length > 0) {
-                html += `<div class="single-items-section-title">🧱 自由搭配單元件清單</div>`;
+                html += `<div class="single-items-section-title">🧱 自由搭配單元件</div>`;
                 for (let key in singleGroups) {
+                    let data = singleGroups[key];
+                    let subTotal = data.singlePrice * data.count;
                     html += `
-                        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; padding-left:4px;">
-                            <span>${key} × ${singleGroups[key]}</span>
+                        <div class="invoice-item-row" style="margin-bottom: 4px; padding: 0 4px;">
+                            <div class="invoice-item-title-line">
+                                <div class="invoice-item-left">
+                                    <span style="font-size:13px; color:#ffffff; font-weight:500;">🧱 ${key} × ${data.count}</span>
+                                    <div class="single-item-sub-price">(單價 $${data.singlePrice.toLocaleString()})</div>
+                                </div>
+                            </div>
+                            <div class="invoice-item-right" style="font-size:13.5px;">$ ${subTotal.toLocaleString()}</div>
                         </div>
                     `;
                 }
@@ -1214,7 +1271,6 @@
                 }
 
                 let loadedCount = 0;
-                /* ✨ 圖片渲染也同步採用正確的「上排疊下排」深度順序 */
                 const sortedCabinets = [...placedCabinets].sort((a, b) => {
                     if (a.y !== b.y) return b.y - a.y; 
                     return b.x - a.x;
@@ -1267,8 +1323,11 @@
                 let title = item.isAutoMatched 
                     ? `⚡ [自動配對] ${item.name} (${displayColorName})`
                     : `🎁 ${item.name} (${displayColorName})`;
-                if (!hiddenMergedCombos[title]) hiddenMergedCombos[title] = 0;
-                hiddenMergedCombos[title] += 1;
+                if (!hiddenMergedCombos[title]) {
+                    hiddenMergedCombos[title] = { count: 0, totalPrice: 0 };
+                }
+                hiddenMergedCombos[title].count += 1;
+                hiddenMergedCombos[title].totalPrice += item.price;
             });
 
             ctx.fillStyle = '#ebdcd0';
@@ -1278,7 +1337,11 @@
 
             for (let title in hiddenMergedCombos) {
                 if (lineCount < 4) {
-                    ctx.fillText(`${title} × ${hiddenMergedCombos[title]}`, 40, printY);
+                    let d = hiddenMergedCombos[title];
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${title} × ${d.count}`, 40, printY);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`$ ${d.totalPrice.toLocaleString()}`, baseWidth - 40, printY);
                     printY += 20; lineCount++;
                 }
             }
@@ -1286,18 +1349,26 @@
             let singleGroups = {};
             result.singles.forEach(c => {
                 let gk = `${c.name} (${c.colorName})`;
-                if (!singleGroups[gk]) singleGroups[gk] = 0;
-                singleGroups[gk] += 1;
+                if (!singleGroups[gk]) {
+                    singleGroups[gk] = { count: 0, totalPrice: 0 };
+                }
+                singleGroups[gk].count += 1;
+                singleGroups[gk].totalPrice += c.price;
             });
 
             for (let key in singleGroups) {
                 if (lineCount < 4) {
-                    ctx.fillText(`🧱 ${key} × ${singleGroups[key]}`, 40, printY);
+                    let d = singleGroups[key];
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`🧱 ${key} × ${d.count}`, 40, printY);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`$ ${d.totalPrice.toLocaleString()}`, baseWidth - 40, printY);
                     printY += 20; lineCount++;
                 }
             }
             if (lineCount === 0) {
-                ctx.fillText('• 尚未挑選任何單元件', 40, printY);
+                ctx.textAlign = 'left';
+                ctx.fillText('• 尚未挑選 any 單元件', 40, printY);
             }
 
             ctx.strokeStyle = 'rgba(235, 220, 208, 0.25)';
@@ -1306,6 +1377,7 @@
             ctx.beginPath(); ctx.moveTo(35, panelY + 155); ctx.lineTo(baseWidth - 35, panelY + 155); ctx.stroke();
             ctx.setLineDash([]); 
 
+            ctx.textAlign = 'left';
             ctx.fillStyle = '#ebdcd0';
             ctx.font = '12px sans-serif';
             ctx.fillText('總計金額：', 35, panelY + 185);
