@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
-    <title>MR. LIVING MODO 組合收納櫃模擬器 V49.1</title>
+    <title>MR. LIVING MODO 組合收納櫃模擬器 V49.2</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -283,7 +283,7 @@
             opacity: 0.6;
         }
 
-        /* 🎨 價格面板寬度微調，給空間更多呼吸感 */
+        /* 價格面板：在畫面上同樣允許無限延伸（拿掉 max-height 與 overflow），防止出現網頁滾輪 */
         .price-panel {
             margin-top: 15px;
             width: 100%;
@@ -305,14 +305,11 @@
             flex-direction: column;
             gap: 10px;
             color: #ebdcd0;
-            max-height: 250px;
-            overflow-y: auto;
         }
 
-        /* ✨ [V49.1 修正] 重新設計的防擠壓、清晰大方購物車排版 */
         .invoice-item-row {
             display: flex;
-            flex-direction: column; /* 上下拆分避免撞車 */
+            flex-direction: column;
             gap: 4px;
             width: 100%;
         }
@@ -332,11 +329,11 @@
         
         .invoice-item-right {
             font-weight: bold;
-            color: #ffab91; /* 凸顯小計金額 */
+            color: #ffab91;
             font-size: 14px;
             white-space: nowrap;
             text-align: right;
-            align-self: flex-end; /* 強制靠右對齊 */
+            align-self: flex-end;
             margin-top: 2px;
         }
 
@@ -360,7 +357,7 @@
         }
         
         .auto-detected .combo-title-row {
-            color: #ffb74d; /* 自動配對的主標題換個亮眼顏色 */
+            color: #ffb74d;
         }
 
         .combo-recipe-header {
@@ -427,6 +424,7 @@
             z-index: 99999; background: transparent; touch-action: none; pointer-events: auto;
         }
 
+        /* 彈出視窗寬度稍微放寬，確保生成極長長圖時，手機上看依然能完美容納與預覽 */
         .image-modal-overlay {
             position: fixed;
             top: 0; left: 0; width: 100vw; height: 100vh;
@@ -437,16 +435,17 @@
         }
         
         .image-modal-content {
-            background: #ffffff; max-width: 380px; width: 100%;
+            background: #ffffff; max-width: 420px; width: 100%;
             border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
             display: flex; flex-direction: column; align-items: center; text-align: center;
             position: relative; animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
         .image-modal-content img {
-            width: 100%; height: auto; max-height: 60vh; object-fit: contain;
+            width: 100%; height: auto; max-height: 65vh; object-fit: contain;
             border: 2px solid #4a3c31; border-radius: 8px; background: #f5efe9;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow-y: auto;
         }
 
         .modal-tip-text { color: #b58d6d; font-size: 13px; font-weight: bold; margin: 12px 0 15px 0; line-height: 1.4; }
@@ -472,7 +471,7 @@
 <body>
 
     <h1>MODO 組合收納櫃線上模擬器(超早鳥價)</h1>
-    <p>✨ V49.1：完美修復排版 — 寬度優化、文字與金額垂直分流防擠壓</p>
+    <p>✨ V49.2：極端案例修復版 — 徹底打破 4 行封印，明細無限延伸不漏件</p>
 
     <div class="container">
         <div class="sidebar">
@@ -1086,7 +1085,6 @@
             };
         }
 
-        /* ✨ [V49.1 升級重點] 左右分流 + 上下排版優化：防止字數多時擠壓變形 */
         function updateInvoice() {
             if (placedCabinets.length === 0) {
                 summaryListEl.innerHTML = '<div>尚未選購任何單元件</div>';
@@ -1205,6 +1203,7 @@
             document.getElementById('imageModal').style.display = 'none';
         }
 
+        /* ✨ [V49.2 升級重點]：完全解除 4 行封印，動態根據明細數量無限向下加高畫布與黑底字卡 */
         function generateDesignImage() {
             if (placedCabinets.length === 0) {
                 alert("畫布空空的，先加點收納櫃再生成圖片吧！");
@@ -1228,9 +1227,38 @@
                 let designWidth = maxX - minX;
                 let designHeight = maxY - minY;
                 let contentHeight = Math.max(designHeight + 110, 240);
-                let panelHeight = 240; 
-                let baseHeight = 110 + contentHeight + panelHeight;
 
+                // --- 🚀 V49.2 新增：預先計算明細的實際總行數，用來決定黑底方塊的高度 ---
+                let result = calculateBestInvoice(placedCabinets);
+                
+                let hiddenMergedCombos = {};
+                result.combos.forEach(item => {
+                    let displayColorName = item.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
+                    let title = item.isAutoMatched 
+                        ? `⚡ [自動配對] ${item.name} (${displayColorName})`
+                        : `🎁 ${item.name} (${displayColorName})`;
+                    if (!hiddenMergedCombos[title]) hiddenMergedCombos[title] = { count: 0, totalPrice: 0 };
+                    hiddenMergedCombos[title].count += 1;
+                    hiddenMergedCombos[title].totalPrice += item.price;
+                });
+
+                let singleGroups = {};
+                result.singles.forEach(c => {
+                    let gk = `${c.name} (${c.colorName})`;
+                    if (!singleGroups[gk]) singleGroups[gk] = { count: 0, totalPrice: 0 };
+                    singleGroups[gk].count += 1;
+                    singleGroups[gk].totalPrice += c.price;
+                });
+
+                // 計算總共需要列出幾行文字明細
+                let totalLinesNeeded = Object.keys(hiddenMergedCombos).length + Object.keys(singleGroups).length;
+                if (totalLinesNeeded === 0) totalLinesNeeded = 1;
+
+                // 根據行數動態延伸黑底區域高度（底色基底 140px + 每行 20px）
+                let dynamicPanelHeight = 140 + (totalLinesNeeded * 20); 
+                let baseHeight = 110 + contentHeight + dynamicPanelHeight;
+
+                // 創建高解析度 Canvas
                 const hiddenCanvas = document.createElement('canvas');
                 hiddenCanvas.width = baseWidth * 3;
                 hiddenCanvas.height = baseHeight * 3;
@@ -1238,9 +1266,11 @@
                 const ctx = hiddenCanvas.getContext('2d');
                 ctx.scale(3, 3);
 
+                // 填背景色
                 ctx.fillStyle = '#f5efe9';
                 ctx.fillRect(0, 0, baseWidth, baseHeight);
 
+                // 繪製標題與比例尺提示
                 ctx.fillStyle = '#3d2f25';
                 ctx.font = 'bold 20px sans-serif';
                 ctx.textAlign = 'center';
@@ -1256,9 +1286,11 @@
                 ctx.strokeStyle = '#ebdcd0';
                 ctx.beginPath(); ctx.moveTo(30, 90); ctx.lineTo(baseWidth - 30, 90); ctx.stroke();
 
+                // 計算櫃體擺放座標偏移
                 let drawOffsetX = (baseWidth - designWidth) / 2 - minX;
                 let drawOffsetY = 110 + (contentHeight - designHeight) / 2 - minY;
 
+                // 繪製背景參考網格
                 ctx.lineWidth = 1;
                 ctx.strokeStyle = 'rgba(235, 220, 208, 0.5)';
                 let gridStartX = Math.floor(( (baseWidth - designWidth) / 2 - (minX % 40) ) / 40) * 40 + (minX % 40);
@@ -1293,105 +1325,80 @@
                         ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
 
                         if (loadedCount === sortedCabinets.length) {
-                            finalizeImageRender(ctx, baseWidth, 110 + contentHeight, shareBtn);
+                            finalizeImageRender(ctx, baseWidth, 110 + contentHeight, dynamicPanelHeight, hiddenMergedCombos, singleGroups, totalPriceEl.innerText, shareBtn);
                         }
                     };
                     img.onerror = () => {
                         loadedCount++;
                         if (loadedCount === sortedCabinets.length) {
-                            finalizeImageRender(ctx, baseWidth, 110 + contentHeight, shareBtn);
+                            finalizeImageRender(ctx, baseWidth, 110 + contentHeight, dynamicPanelHeight, hiddenMergedCombos, singleGroups, totalPriceEl.innerText, shareBtn);
                         }
                     };
                 });
             }, 50);
         }
 
-        function finalizeImageRender(ctx, baseWidth, panelY, shareBtn) {
+        /* 渲染圖片底部的黑底明細面板：完全移除 4 行過濾器，實現有多少就印多少 */
+        function finalizeImageRender(ctx, baseWidth, panelY, dynamicPanelHeight, hiddenMergedCombos, singleGroups, totalText, shareBtn) {
+            // 繪製動態延伸的黑底面板主體
             ctx.fillStyle = '#4a3c31';
-            ctx.fillRect(20, panelY + 15, baseWidth - 40, 220);
+            ctx.fillRect(20, panelY + 15, baseWidth - 40, dynamicPanelHeight - 25);
 
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 13px sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText('📋 已選購之 MODO 櫃體清單明細：', 35, panelY + 42);
 
-            let result = calculateBestInvoice(placedCabinets);
-
-            let hiddenMergedCombos = {};
-            result.combos.forEach(item => {
-                let displayColorName = item.colorKey === 'chestnut' ? '赤栗棕' : '原木色';
-                let title = item.isAutoMatched 
-                    ? `⚡ [自動配對] ${item.name} (${displayColorName})`
-                    : `🎁 ${item.name} (${displayColorName})`;
-                if (!hiddenMergedCombos[title]) {
-                    hiddenMergedCombos[title] = { count: 0, totalPrice: 0 };
-                }
-                hiddenMergedCombos[title].count += 1;
-                hiddenMergedCombos[title].totalPrice += item.price;
-            });
-
             ctx.fillStyle = '#ebdcd0';
             ctx.font = '12px sans-serif';
             let printY = panelY + 67;
-            let lineCount = 0;
 
+            // 🚀 [修正] 解除 4 行封印：遍歷所有組合款，不設 lineCount 攔截器
             for (let title in hiddenMergedCombos) {
-                if (lineCount < 4) {
-                    let d = hiddenMergedCombos[title];
-                    ctx.textAlign = 'left';
-                    ctx.fillText(`${title} × ${d.count}`, 40, printY);
-                    ctx.textAlign = 'right';
-                    ctx.fillText(`$ ${d.totalPrice.toLocaleString()}`, baseWidth - 40, printY);
-                    printY += 20; lineCount++;
-                }
-            }
-
-            let singleGroups = {};
-            result.singles.forEach(c => {
-                let gk = `${c.name} (${c.colorName})`;
-                if (!singleGroups[gk]) {
-                    singleGroups[gk] = { count: 0, totalPrice: 0 };
-                }
-                singleGroups[gk].count += 1;
-                singleGroups[gk].totalPrice += c.price;
-            });
-
-            for (let key in singleGroups) {
-                if (lineCount < 4) {
-                    let d = singleGroups[key];
-                    ctx.textAlign = 'left';
-                    ctx.fillText(`🧱 ${key} × ${d.count}`, 40, printY);
-                    ctx.textAlign = 'right';
-                    ctx.fillText(`$ ${d.totalPrice.toLocaleString()}`, baseWidth - 40, printY);
-                    printY += 20; lineCount++;
-                }
-            }
-            if (lineCount === 0) {
+                let d = hiddenMergedCombos[title];
                 ctx.textAlign = 'left';
-                ctx.fillText('• 尚未挑選 any 單元件', 40, printY);
+                ctx.fillText(`${title} × ${d.count}`, 40, printY);
+                ctx.textAlign = 'right';
+                ctx.fillText(`$ ${d.totalPrice.toLocaleString()}`, baseWidth - 40, printY);
+                printY += 20;
             }
 
+            // 🚀 [修正] 解除 4 行封印：遍歷所有單元件，同樣不設攔截器
+            for (let key in singleGroups) {
+                let d = singleGroups[key];
+                ctx.textAlign = 'left';
+                ctx.fillText(`🧱 ${key} × ${d.count}`, 40, printY);
+                ctx.textAlign = 'right';
+                ctx.fillText(`$ ${d.totalPrice.toLocaleString()}`, baseWidth - 40, printY);
+                printY += 20;
+            }
+
+            // 繪製小計虛線分割線（位置根據文字印到哪裡動態移動）
             ctx.strokeStyle = 'rgba(235, 220, 208, 0.25)';
             ctx.lineWidth = 1;
             ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(35, panelY + 155); ctx.lineTo(baseWidth - 35, panelY + 155); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(35, printY + 5); ctx.lineTo(baseWidth - 35, printY + 5); ctx.stroke();
             ctx.setLineDash([]); 
 
+            // 繪製總金額標題
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ebdcd0';
             ctx.font = '12px sans-serif';
-            ctx.fillText('總計金額：', 35, panelY + 185);
+            ctx.fillText('總計金額：', 35, printY + 32);
 
+            // 繪製大字總金額
             ctx.fillStyle = '#f5efe9';
             ctx.font = 'bold 22px sans-serif';
             ctx.textAlign = 'right';
-            ctx.fillText(totalPriceEl.innerText, baseWidth - 35, panelY + 190);
+            ctx.fillText(totalText, baseWidth - 35, printY + 37);
 
+            // 繪製底部免責宣告提示
             ctx.fillStyle = '#ebdcd0';
             ctx.font = '9px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', baseWidth / 2, panelY + 216);
+            ctx.fillText('⚠️ 提示：本圖片由線上模擬器即時輸出。偏遠地區與樓層費另計。', baseWidth / 2, panelY + dynamicPanelHeight - 22);
 
+            // 將結果轉為 base64 圖片並開啟彈窗
             const dataUrl = ctx.canvas.toDataURL('image/png', 1.0);
             
             const modal = document.getElementById('imageModal');
